@@ -46,3 +46,6 @@ build
 bin
 
 src/extend/
+test/mujoco_test/extend
+test/mujoco_test/bin
+test/mujoco_test/build

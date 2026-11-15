@@ -32,14 +32,14 @@ namespace gpmp2 {
 
         private:
             FKModel fk_model_;   //fk
-            BodySphereVector body_spheres_(){} ;
+            BodySphereVector body_spheres_;
 
         public:
             //default constructor
             RobotModel():fk_model_(),body_spheres_(){}
 
             RobotModel(const FKModel& fk_model , const BodySphereVector& body_spheres)
-                : fk_model_(fk_model), body_spheres_(body_spheres_){}
+                : fk_model_(fk_model), body_spheres_(body_spheres){}
 
             virtual ~RobotModel(){}
 

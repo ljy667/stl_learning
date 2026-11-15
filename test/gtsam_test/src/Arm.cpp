@@ -22,21 +22,22 @@ namespace gpmp2 {
     }
 
     void Arm::forwardKinematics(
-        const gtsam::Vector& jp, 
+        const gtsam::Vector& jp,
         std::optional<std::reference_wrapper<const gtsam::Vector>> jv,
-        std::vector<gtsam::Pose3>& jpx, 
+        std::vector<gtsam::Pose3>& jpx,
         std::optional<std::reference_wrapper<std::vector<gtsam::Vector3>>> jvx,
         std::optional<std::reference_wrapper<std::vector<gtsam::Matrix>>> J_jpx_jp,
-        std::optional<std::reference_wrapper<std::vector<gtsam::Matrix>>> J_jvx_jp,
-        std::optional<std::reference_wrapper<std::vector<gtsam::Matrix>>> J_jvx_jv
+        std::optional<std::reference_wrapper<std::vector<gtsam::Matrix>>> J_jpv_jp,
+        std::optional<std::reference_wrapper<std::vector<gtsam::Matrix>>> J_jvx_jp
         ) const {
             jpx.resize(this->dof());
             if(jvx) (*jvx).get().resize(dof());
 
             //每个连杆对应一个雅可比矩阵,即每个连杆末端 =>该连杆关节的雅可比矩阵
+            //位姿雅可比是 6 维(旋转+平移),速度雅可比是 3 维(只有线速度)
             if(J_jpx_jp) (*J_jpx_jp).get().assign(dof() , gtsam::Matrix::Zero(6, dof()));
-            if(J_jvx_jp) (*J_jvx_jp).get().assign(dof() , gtsam::Matrix::Zero(6, dof()));
-            if(J_jvx_jv) (*J_jvx_jv).get().assign(dof() , gtsam::Matrix::Zero(6, dof()));
+            if(J_jpv_jp) (*J_jpv_jp).get().assign(dof() , gtsam::Matrix::Zero(3, dof()));
+            if(J_jvx_jp) (*J_jvx_jp).get().assign(dof() , gtsam::Matrix::Zero(3, dof()));
 
 
             /*  存储每个关节的局部DH齐次变换矩阵
@@ -82,30 +83,33 @@ namespace gpmp2 {
             // 缓存底座变换的逆矩阵
             Hoinv[0] = Ho[0].inverse();
             //https://www.doubao.com/thread/w206e26b524c01819
-            for(std::size_t i; i <= dof(); i++ ){
-                
+            // i 从 1 开始：H[i-1]/Ho[i] 对应第 i 个关节（0-based 存到下标 i-1/i）
+            for(std::size_t i = 1; i <= dof(); i++ ){
+
                 //计算i-1关节，相对于jp关节配置后的变化矩阵
                 H[i-1] = getH(i-1 , jp(i-1));
-                Ho[i] = Ho[i] * H[i-1];  
+                // 前向递推核心公式：用上一帧 Ho[i-1] 乘增量 H[i-1]，不是用 Ho[i] 乘自己
+                Ho[i] = Ho[i-1] * H[i-1];
 
                 if(jv){
                     for(std::size_t j = 0 ; j < i ; j++)
-                    {   
+                    {
                         // 基于变换矩阵的雅可比矩阵
-                        
+
                         //  J[i-1] = 第 i 根连杆的线速度雅可比矩阵
                         //  雅可比第 j 列的物理意义：
                         //  第 j 个关节转动时，对第 i 根连杆线速度的唯一贡献
-                        
+
                         //  只会是之前的连杆的关节的转动 对之后的关节产生影响
-                        J[i-1].col(j) = getJvj(Ho[i], Ho[j]) ; 
+                        J[i-1].col(j) = getJvj(Ho[i], Ho[j]) ;
                     }
                 }
 
-                if(J_jpx_jp){
+                // dh/Hoinv 是后面 J_jpx_jp 和 J_jvx_jp 都要用到的缓存，两者任一需要就必须算
+                if(J_jpx_jp || J_jvx_jp){
 
                     //缓存：单关节DH矩阵对关节角的导数
-                    dh[i-1] = getdh(i-1 , jp(i-1)) ; 
+                    dh[i-1] = getdh(i-1 , jp(i-1)) ;
                     //缓存：单关节DH矩阵对关节角的导数的逆
                     Hoinv[i] = Ho[i].inverse() ;
                 }
@@ -119,7 +123,7 @@ namespace gpmp2 {
             //   每一个连杆 (i+1) 的位姿，对 每一个关节 (j) 的角度，求导
             //   连杆必比关节多一个
 
-            if(J_jpx_jp || J_jvx_jv ){
+            if(J_jpx_jp || J_jvx_jp ){
                 for(std::size_t i = 0 ; i < dof() ; i++)
                     for(std::size_t j=0 ; j <= i ; j++ )
                         if(i > j)
@@ -145,7 +149,8 @@ namespace gpmp2 {
                 {
                     //填充机器人线速度各个连杠线速度向量jvx
                     //std::optional<std::reference_wrapper<std::vector<gtsam::Vector3>>> jvx,
-                    (*jvx).get()[i] = J[i] * (*jv).get()[i] ;
+                    // 注意：这里要用整个关节速度向量 jv，不能用 jv[i]（那只是一个标量）
+                    (*jvx).get()[i] = J[i] * (*jv).get() ;
                 }
 
                 //体雅可比矩阵，SE(3)李群
@@ -153,10 +158,11 @@ namespace gpmp2 {
 
                 //https://www.doubao.com/thread/w773ea478b4328489
 
-                if(J_jpx_jp){ 
+                if(J_jpx_jp){
                     //填充J_jpx_jp的第i个矩阵
                     //https://www.doubao.com/thread/x1bed31d3c47685ba8045f971cf257836
-                    gtsam::Matrix Jp =  (*J_jpx_jp).get()[i];
+                    // 必须用引用，否则写入的是局部拷贝，填不回 J_jpx_jp 里
+                    gtsam::Matrix& Jp =  (*J_jpx_jp).get()[i];
                     const gtsam::Matrix4 inv_jpx_i = jpx[i].inverse().matrix();
                     for(std::size_t j = 0 ; j <= i ; j++) 
                     {                       
@@ -168,7 +174,7 @@ namespace gpmp2 {
                     }
                 }
             
-            // diff Jvj to vJp
+            // diff Jvj to vJp (这是对"关节角"求导的那个,复杂的、需要 dho_dq 的)
             if (J_jvx_jp) {
             gtsam::Matrix& Jv = (*J_jvx_jp).get()[i];
             //  Jv.setZero();
@@ -190,9 +196,9 @@ namespace gpmp2 {
                 }
             }
 
-            // vJv is simply J
-            if (J_jvx_jv)
-            (*J_jvx_jv).get()[i] = J[i];
+            // vJv is simply J (对"关节速度"求导的那个,平凡的,直接就是 J)
+            if (J_jpv_jp)
+            (*J_jpv_jp).get()[i] = J[i];
         }
         }
 }

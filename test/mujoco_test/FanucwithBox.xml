@@ -1,0 +1,441 @@
+<mujoco model="fanuc_m20id35">
+  <compiler angle="radian" meshdir="." autolimits="true"/>
+  <option integrator="implicitfast" timestep="0.001" gravity="0 0 0"/>
+
+  <default>
+    <!-- armature 模拟电机转子惯量, damping 小值避免双重阻尼 -->
+    <default class="fanuc">
+      <joint armature="0.1" damping="0.1"/>
+    </default>
+    
+    <!-- 视觉网格: 高质量渲染层 -->
+    <default class="visual">
+      <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+    </default>
+    
+    <!-- 碰撞网格: 隐藏 -->
+    <default class="collision">
+      <geom type="mesh" group="3" rgba="0 0 0 0"/>
+    </default>
+    
+    <!-- 车厢壁 -->
+    <default class="container_wall">
+      <geom type="box" contype="1" conaffinity="1" group="1"/>
+    </default>
+
+    <!-- 箱子默认 -->
+    <default class="cargo_box">
+      <geom type="box" size="0.2 0.2 0.2" contype="1" conaffinity="1" group="1" mass="15"
+            friction="0.6 0.05 0.01"/>
+    </default>
+  </default>
+
+
+  <asset>
+    <!-- ============================================================ -->
+    <!-- 纹理 -->
+    <!-- ============================================================ -->
+
+    <!-- 程序化金属拉丝纹理 (机械臂表面) -->
+    <texture name="metal_brushed" type="2d" builtin="flat" width="512" height="512"
+             rgb1="0.85 0.85 0.88" rgb2="0.82 0.82 0.85"/>
+
+    <!-- Fanuc 黄色漆面纹理 -->
+    <texture name="fanuc_yellow_tex" type="2d" builtin="flat" width="256" height="256"
+             rgb1="0.92 0.82 0.16" rgb2="0.90 0.80 0.14"/>
+
+    <!-- 灰色铸铁纹理 (底座) -->
+    <texture name="cast_iron" type="2d" builtin="flat" width="256" height="256"
+             rgb1="0.40 0.41 0.43" rgb2="0.38 0.39 0.41"/>
+
+    <!-- 木箱纹理 (瓦楞纸箱) -->
+    <texture name="cardboard" type="2d" builtin="checker" width="256" height="256"
+             rgb1="0.72 0.58 0.38" rgb2="0.68 0.54 0.34"
+             mark="cross" markrgb="0.55 0.42 0.22"/>
+
+    <!-- 红色箱子 (危险品) -->
+    <texture name="box_red" type="2d" builtin="checker" width="128" height="128"
+             rgb1="0.75 0.14 0.14" rgb2="0.70 0.12 0.12"
+             mark="cross" markrgb="0.5 0.08 0.08"/>
+
+    <!-- 蓝色箱子 -->
+    <texture name="box_blue" type="2d" builtin="checker" width="128" height="128"
+             rgb1="0.13 0.32 0.68" rgb2="0.11 0.28 0.64"
+             mark="cross" markrgb="0.08 0.18 0.45"/>
+
+    <!-- 绿色箱子 -->
+    <texture name="box_green" type="2d" builtin="checker" width="128" height="128"
+             rgb1="0.14 0.55 0.22" rgb2="0.12 0.50 0.20"
+             mark="cross" markrgb="0.08 0.38 0.15"/>
+
+    <!-- 黄色箱子 -->
+    <texture name="box_yellow" type="2d" builtin="checker" width="128" height="128"
+             rgb1="0.85 0.72 0.12" rgb2="0.80 0.68 0.10"
+             mark="cross" markrgb="0.55 0.45 0.06"/>
+
+    <!-- 车厢金属壁纹理 -->
+    <texture name="container_wall_tex" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.55 0.57 0.60" rgb2="0.50 0.52 0.55"
+             mark="cross" markrgb="0.40 0.42 0.45"/>
+
+    <!-- 地面混凝土纹理 -->
+    <texture name="concrete" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.42 0.42 0.44" rgb2="0.38 0.38 0.40"
+             mark="cross" markrgb="0.35 0.35 0.37"/>
+
+    <!-- 天空盒 -->
+    <texture name="skybox" type="skybox" builtin="gradient"
+             rgb1="0.45 0.55 0.75" rgb2="0.15 0.20 0.35"
+             width="256" height="256"/>
+
+    <!-- 球体纹理 -->
+    <texture name="ball" type="cube" builtin="flat" mark="cross" width="13" height="13"
+             rgb1="0.2 0.2 0.3" rgb2="0.2 0.2 0.3" markrgb="1 1 1"/>
+
+    <!-- 网格纹理 (平台) -->
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512"
+             rgb1=".1 .2 .3" rgb2=".2 .3 .4"/>
+
+    <!-- ============================================================ -->
+    <!-- 材质 -->
+    <!-- ============================================================ -->
+
+    <!-- 机械臂材质 -->
+    <material name="fanuc_yellow" texture="fanuc_yellow_tex" texrepeat="2 2"
+              rgba="0.92 0.82 0.16 1"
+              specular="0.9" shininess="0.6" reflectance="0.35"/>
+    
+    <material name="fanuc_gray" texture="cast_iron" texrepeat="2 2"
+              rgba="0.42 0.43 0.45 1"
+              specular="0.7" shininess="0.4" reflectance="0.25"/>
+    
+    <material name="fanuc_dark_gray"
+              rgba="0.28 0.29 0.31 1"
+              specular="0.6" shininess="0.35" reflectance="0.20"/>
+
+    <material name="fanuc_white"
+              rgba="0.92 0.92 0.94 1"
+              specular="0.8" shininess="0.5" reflectance="0.30"/>
+
+    <material name="metal_brushed_mat" texture="metal_brushed" texrepeat="1 1"
+              rgba="0.85 0.85 0.88 1"
+              specular="1.0" shininess="0.8" reflectance="0.45"/>
+
+    <!-- 工具材质 (黑色金属) -->
+    <material name="tool_metal"
+              rgba="0.18 0.18 0.20 1"
+              specular="1.0" shininess="0.9" reflectance="0.50"/>
+
+    <!-- 车体材质 -->
+    <material name="car_body" texture="metal_brushed" texrepeat="3 3"
+              rgba="0.88 0.88 0.90 1"
+              specular="0.9" shininess="0.7" reflectance="0.40"/>
+
+    <!-- 箱子材质 -->
+    <material name="cargo_cardboard" texture="cardboard" texrepeat="2 2"
+              rgba="0.75 0.60 0.40 1"
+              specular="0.2" shininess="0.05" reflectance="0.05"/>
+    
+    <material name="cargo_red" texture="box_red" texrepeat="1 1"
+              rgba="0.80 0.15 0.15 1"
+              specular="0.3" shininess="0.15" reflectance="0.10"/>
+    
+    <material name="cargo_blue" texture="box_blue" texrepeat="1 1"
+              rgba="0.15 0.35 0.72 1"
+              specular="0.3" shininess="0.15" reflectance="0.10"/>
+    
+    <material name="cargo_green" texture="box_green" texrepeat="1 1"
+              rgba="0.16 0.58 0.25 1"
+              specular="0.3" shininess="0.15" reflectance="0.10"/>
+    
+    <material name="cargo_yellow" texture="box_yellow" texrepeat="1 1"
+              rgba="0.88 0.75 0.14 1"
+              specular="0.3" shininess="0.15" reflectance="0.10"/>
+
+    <!-- 车厢壁 -->
+    <material name="container_wall_mat" texture="container_wall_tex" texrepeat="4 4"
+              rgba="0.58 0.60 0.63 0.9"
+              specular="0.6" shininess="0.3" reflectance="0.20"/>
+
+    <!-- 地面 -->
+    <material name="floor_mat" texture="concrete" texrepeat="8 8"
+              rgba="0.45 0.45 0.47 1"
+              specular="0.1" shininess="0.00" reflectance="0.03"/>
+
+    <!-- 平台网格 -->
+    <material name="grid_mat" texture="grid" texrepeat="5 5" texuniform="true" reflectance=".2"/>
+
+    <!-- 球体 -->
+    <material name="ball" texture="ball" texuniform="true" rgba="1 1 1 0.3"
+              specular="0.5" shininess="0.3" reflectance="0.15"/>
+
+    <!-- ============================================================ -->
+    <!-- Mesh 定义 -->
+    <!-- ============================================================ -->
+    <mesh name="base_link_visual" file="meshes/visual/base_link.STL"/>
+    <mesh name="link_1_visual" file="meshes/visual/link_1.STL"/>
+    <mesh name="link_2_visual" file="meshes/visual/link_2.STL"/>
+    <mesh name="link_3_visual" file="meshes/visual/link_3.STL"/>
+    <mesh name="link_4_visual" file="meshes/visual/link_4.STL"/>
+    <mesh name="link_5_visual" file="meshes/visual/link_5.STL"/>
+    <mesh name="link_6_visual" file="meshes/visual/link_6.STL"/>
+    <mesh name="tool_visual" file="meshes/visual/new_effort.stl"/>
+    <mesh name="car_visual" file="meshes/visual/car.STL"/>
+
+    <mesh name="base_link_collision" file="meshes/collision/base_link.STL"/>
+    <mesh name="link_1_collision" file="meshes/collision/link_1.STL"/>
+    <mesh name="link_2_collision" file="meshes/collision/link_2.STL"/>
+    <mesh name="link_3_collision" file="meshes/collision/link_3.STL"/>
+    <mesh name="link_4_collision" file="meshes/collision/link_4.STL"/>
+    <mesh name="link_5_collision" file="meshes/collision/link_5.STL"/>
+    <mesh name="link_6_collision" file="meshes/collision/link_6.STL"/>
+    <mesh name="tool_collision" file="meshes/collision/new_effort.stl"/>
+  </asset>
+
+  <worldbody>
+    <!-- ============================================================ -->
+    <!-- 灯光: 三点照明 + 环境光 -->
+    <!-- ============================================================ -->
+    <light name="key_light" directional="true" pos="6 -4 8" dir="-0.3 0.3 -1"
+           diffuse="0.7 0.7 0.7" specular="0.6 0.6 0.6" castshadow="true"/>
+    <light name="fill_light" directional="true" pos="-5 -3 5" dir="0.4 0.2 -1"
+           diffuse="0.3 0.3 0.35" specular="0.15 0.15 0.15" castshadow="false"/>
+    <light name="rim_light" directional="true" pos="0 5 3" dir="0 -0.5 -1"
+           diffuse="0.2 0.2 0.25" specular="0.1 0.1 0.1" castshadow="false"/>
+    <!-- 顶部补光 -->
+    <light name="top_fill" pos="0 0 5" diffuse="0.25 0.25 0.25" specular="0.2 0.2 0.2"/>
+
+    <camera name="fixed" pos="0 -3.5 3" xyaxes="1 0 0 0 1 1"/>
+
+    <!-- ============================================================ -->
+    <!-- 地面 -->
+    <!-- ============================================================ -->
+    <geom name="ground" type="plane" size="10 10 0.1" material="floor_mat" condim="3"/>
+    <geom type="plane" size="2 2 .02" material="grid_mat"/>
+
+    <!-- ============================================================ -->
+    <!-- 球体 -->
+    <!-- ============================================================ -->
+    <body name="my_ball" pos="0 0 .2">
+      <light pos="0 0 1" mode="track"/>
+      <freejoint/>
+      <geom size=".04" mass=".02" material="ball"/>
+      <body name="sand">
+        <joint type="ball" frictionloss=".015"/>
+        <geom size=".02" rgba="0.7 0.7 0 1" mass=".2" pos="0 0 -.02" contype="0" conaffinity="0"/>
+      </body>
+    </body>
+
+    <!-- ============================================================ -->
+    <!-- 车厢壁 -->
+    <!-- ============================================================ -->
+    <geom name="front_wall" class="container_wall" size="0.05 2.35 3.0" pos="2.45 0 1.0"
+          material="container_wall_mat"/>
+    <geom name="left_wall" class="container_wall" size="3.0 0.05 3.0" pos="-0.5 2.35 1.0"
+          material="container_wall_mat"/>
+    <geom name="right_wall" class="container_wall" size="3.0 0.05 3.0" pos="-0.5 -2.35 1.0"
+          material="container_wall_mat"/>
+    <geom name="ceiling" class="container_wall" size="3.0 2.35 0.05" pos="-0.5 0 4.0"
+          material="container_wall_mat"/>
+
+    <!-- ============================================================ -->
+    <!-- 箱子 (4层 x 8列, 用不同材质区分) -->
+    <!-- Z=0.2 层 (底层) -->
+    <!-- ============================================================ -->
+    <body name="obstacle_box1" pos="2.0 1.5 0.2">
+      <geom name="obstacle1" class="cargo_box" material="cargo_red"/>
+    </body>
+    <body name="obstacle_box2" pos="2.0 1.1 0.2">
+      <geom name="obstacle2" class="cargo_box" material="cargo_blue"/>
+    </body>
+    <body name="obstacle_box3" pos="2.0 0.7 0.2">
+      <geom name="obstacle3" class="cargo_box" material="cargo_green"/>
+    </body>
+    <body name="obstacle_box4" pos="2.0 0.3 0.2">
+      <geom name="obstacle4" class="cargo_box" material="cargo_yellow"/>
+    </body>
+    <body name="obstacle_box5" pos="2.0 -0.1 0.2">
+      <geom name="obstacle5" class="cargo_box" material="cargo_cardboard"/>
+    </body>
+    <body name="obstacle_box6" pos="2.0 -0.5 0.2">
+      <geom name="obstacle6" class="cargo_box" material="cargo_red"/>
+    </body>
+    <body name="obstacle_box7" pos="2.0 -0.9 0.2">
+      <geom name="obstacle7" class="cargo_box" material="cargo_blue"/>
+    </body>
+    <body name="obstacle_box8" pos="2.0 -1.3 0.2">
+      <geom name="obstacle8" class="cargo_box" material="cargo_green"/>
+    </body>
+
+    <!-- Z=0.6 层 (第二层) -->
+    <body name="obstacle_box9" pos="2.0 1.5 0.6">
+      <geom name="obstacle9" class="cargo_box" material="cargo_yellow"/>
+    </body>
+    <body name="obstacle_box10" pos="2.0 1.1 0.6">
+      <geom name="obstacle10" class="cargo_box" material="cargo_cardboard"/>
+    </body>
+    <body name="obstacle_box11" pos="2.0 0.7 0.6">
+      <geom name="obstacle11" class="cargo_box" material="cargo_red"/>
+    </body>
+    <body name="obstacle_box12" pos="2.0 0.3 0.6">
+      <geom name="obstacle12" class="cargo_box" material="cargo_blue"/>
+    </body>
+    <body name="obstacle_box13" pos="2.0 -0.1 0.6">
+      <geom name="obstacle13" class="cargo_box" material="cargo_green"/>
+    </body>
+    <body name="obstacle_box14" pos="2.0 -0.5 0.6">
+      <geom name="obstacle14" class="cargo_box" material="cargo_yellow"/>
+    </body>
+    <body name="obstacle_box15" pos="2.0 -0.9 0.6">
+      <geom name="obstacle15" class="cargo_box" material="cargo_cardboard"/>
+    </body>
+    <body name="obstacle_box16" pos="2.0 -1.3 0.6">
+      <geom name="obstacle16" class="cargo_box" material="cargo_red"/>
+    </body>
+
+    <!-- Z=1.0 层 (第三层) -->
+    <body name="obstacle_box17" pos="2.0 1.5 1.0">
+      <geom name="obstacle17" class="cargo_box" material="cargo_blue"/>
+    </body>
+    <body name="obstacle_box18" pos="2.0 1.1 1.0">
+      <geom name="obstacle18" class="cargo_box" material="cargo_green"/>
+    </body>
+    <body name="obstacle_box19" pos="2.0 0.7 1.0">
+      <geom name="obstacle19" class="cargo_box" material="cargo_yellow"/>
+    </body>
+    <body name="obstacle_box20" pos="2.0 0.3 1.0">
+      <geom name="obstacle20" class="cargo_box" material="cargo_cardboard"/>
+    </body>
+    <body name="obstacle_box21" pos="2.0 -0.1 1.0">
+      <geom name="obstacle21" class="cargo_box" material="cargo_red"/>
+    </body>
+    <body name="obstacle_box22" pos="2.0 -0.5 1.0">
+      <geom name="obstacle22" class="cargo_box" material="cargo_blue"/>
+    </body>
+    <body name="obstacle_box23" pos="2.0 -0.9 1.0">
+      <geom name="obstacle23" class="cargo_box" material="cargo_green"/>
+    </body>
+    <body name="obstacle_box24" pos="2.0 -1.3 1.0">
+      <geom name="obstacle24" class="cargo_box" material="cargo_yellow"/>
+    </body>
+
+    <!-- Z=0.2 层 (第二排, 前面) -->
+    <body name="obstacle_box25" pos="2.0 1.5 0.2">
+      <geom name="obstacle25" class="cargo_box" material="cargo_cardboard"/>
+    </body>
+    <body name="obstacle_box26" pos="2.0 1.1 0.2">
+      <geom name="obstacle26" class="cargo_box" material="cargo_red"/>
+    </body>
+    <body name="obstacle_bo27" pos="2.0 0.7 0.2">
+      <geom name="obstacle27" class="cargo_box" material="cargo_blue"/>
+    </body>
+    <body name="obstacle_box28" pos="2.0 0.3 0.2">
+      <geom name="obstacle28" class="cargo_box" material="cargo_green"/>
+    </body>
+    <body name="obstacle_box29" pos="2.0 -0.1 0.2">
+      <geom name="obstacle29" class="cargo_box" material="cargo_yellow"/>
+    </body>
+    <body name="obstacle_box30" pos="2.0 -0.5 0.2">
+      <geom name="obstacle30" class="cargo_box" material="cargo_cardboard"/>
+    </body>
+    <body name="obstacle_box31" pos="2.0 -0.9 0.2">
+      <geom name="obstacle31" class="cargo_box" material="cargo_red"/>
+    </body>
+    <body name="obstacle_box32" pos="2.0 -1.3 0.2">
+      <geom name="obstacle32" class="cargo_box" material="cargo_blue"/>
+    </body>
+
+    <!-- ============================================================ -->
+    <!-- 机械臂 -->
+    <!-- ============================================================ -->
+    <body name="car" pos="0 0 0.65">
+      <geom mesh="car_visual" material="car_body" class="visual"/>
+
+      <!-- 基座 -->
+      <body name="base_link" pos="0 0 0">
+        <inertial mass="8.0046" pos="-0.029956 0.0043067 0.079447" diaginertia="0.27757 0.11961 0.3602"/>
+        <geom mesh="base_link_visual" material="fanuc_dark_gray" class="visual"/>
+        <geom mesh="base_link_collision" class="collision"/>
+
+        <!-- J1 -->
+        <body name="link_1" pos="0 0 0.14695">
+          <inertial mass="18.965" pos="0.011325 0.023364 0.18432" diaginertia="0.33664 0.34347 0.30547"/>
+          <joint name="joint_1" type="hinge" axis="0 0 1" range="-2.88 2.88" damping="10"/>
+          <geom mesh="link_1_visual" material="fanuc_yellow" class="visual"/>
+          <geom mesh="link_1_collision" class="collision"/>
+
+          <!-- J2 -->
+          <body name="link_2" pos="0.075 -0.065 0.27805">
+            <inertial mass="20.743" pos="-0.047134 -0.1217 0.35459" diaginertia="1.9257 1.9687 0.12978"/>
+            <joint name="joint_2" type="hinge" axis="0 1 0" range="-1.74 2.71" damping="8"/>
+            <geom mesh="link_2_visual" material="fanuc_yellow" class="visual"/>
+            <geom mesh="link_2_collision" class="collision"/>
+
+            <!-- J3 -->
+            <body name="link_3" pos="0 0 0.84">
+              <inertial mass="13.46" pos="0.14093 0.092498 0.11361" diaginertia="0.22353 0.2771 0.21564"/>
+              <joint name="joint_3" type="hinge" axis="0 -1 0" range="-1.5708 3.8397" damping="6"/>
+              <geom mesh="link_3_visual" material="fanuc_yellow" class="visual"/>
+              <geom mesh="link_3_collision" class="collision"/>
+
+              <!-- J4 -->
+              <body name="link_4" pos="0.29553 0.065 0.215">
+                <inertial mass="8.5457" pos="0.27475 -0.062908 -0.00029044" diaginertia="0.030837 0.29973 0.30323"/>
+                <joint name="joint_4" type="hinge" axis="-1 0 0" range="-3.4007 3.4007" damping="5"/>
+                <geom mesh="link_4_visual" material="fanuc_yellow" class="visual"/>
+                <geom mesh="link_4_collision" class="collision"/>
+
+                <!-- J5 -->
+                <body name="link_5" pos="0.59433 0 0">
+                  <inertial mass="0.54723" pos="0.032119 -0.017753 -2.2633E-06" diaginertia="0.0014431 0.0015698 0.0013588"/>
+                  <joint name="joint_5" type="hinge" axis="0 -1 0" range="-2.365 2.36" damping="4"/>
+                  <geom mesh="link_5_visual" material="fanuc_gray" class="visual"/>
+                  <geom mesh="link_5_collision" class="collision"/>
+
+                  <!-- J6 -->
+                  <body name="link_6" pos="0.09 0 0">
+                    <inertial mass="0.14987" pos="-0.03392 0 0" diaginertia="0.00020789 0.00013695 0.00013691"/>
+                    <joint name="joint_6" type="hinge" axis="-1 0 0" range="-4.63 4.63" damping="3"/>
+                    <geom mesh="link_6_visual" material="fanuc_dark_gray" class="visual"/>
+                    <geom mesh="link_6_collision" class="collision"/>
+
+                    <!-- 工具 -->
+                    <body name="link_tool" pos="0 0 0" euler="3.14 -3.14 0">
+                      <inertial mass="0.1" pos="0 0 0" diaginertia="0.001 0.001 0.001"/>
+                      <geom mesh="tool_visual" material="tool_metal" class="visual"/>
+                      <geom mesh="tool_collision" class="collision"/>
+                      <site name="end_effector" pos="0 0 0.05"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!-- position actuator + 重力补偿前馈 -->
+    <!-- J2: 高 kv 消除超调 (等效惯量大, 需要 2*sqrt(kp*I_eff) ≈ 400+) -->
+    <position name="actuator1" joint="joint_1" kp="10000" kv="120" ctrlrange="-2.88 2.88"     forcerange="-800 800"/>
+    <position name="actuator2" joint="joint_2" kp="10000" kv="450" ctrlrange="-1.74 2.71"     forcerange="-800 800"/>
+    <position name="actuator3" joint="joint_3" kp="8000"  kv="120" ctrlrange="-1.5708 3.8397" forcerange="-600 600"/>
+    <position name="actuator4" joint="joint_4" kp="8000"  kv="100" ctrlrange="-3.4007 3.4007" forcerange="-400 400"/>
+    <position name="actuator5" joint="joint_5" kp="2000"  kv="20"  ctrlrange="-2.365 2.36"    forcerange="-200 200"/>
+    <position name="actuator6" joint="joint_6" kp="1000"  kv="10"  ctrlrange="-4.63 4.63"     forcerange="-100 100"/>
+  </actuator>
+
+  <contact>
+    <exclude body1="base_link" body2="link_1"/>
+    <exclude body1="link_1" body2="link_2"/>
+    <exclude body1="link_2" body2="link_3"/>
+    <exclude body1="link_3" body2="link_4"/>
+    <exclude body1="link_4" body2="link_5"/>
+    <exclude body1="link_5" body2="link_6"/>
+    <exclude body1="link_6" body2="link_tool"/>
+    <exclude body1="link_4" body2="link_6"/>
+    <exclude body1="link_4" body2="link_tool"/>
+  </contact>
+</mujoco>

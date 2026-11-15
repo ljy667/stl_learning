@@ -447,3 +447,701 @@ class  soultion {
             }
             return prev; 
         }
+
+        //组合总数
+        /*  输入：candidates = [2,3,6,7], target = 7
+            输出：[[2,2,3],[7]]
+            解释：
+            2 和 3 可以形成一组候选，2 + 2 + 3 = 7 。注意 2 可以使用多次。
+            7 也是一个候选， 7 = 7 。
+            仅有这两种组合。 
+
+        candidates：候选数字数组
+        target：当前还需要凑出来的剩余数值（不断变小）
+        ans：最终所有合法组合结果集合，引用传递
+        combine：收集的当前组合容器
+        idx：candidate数字下标 */
+
+        }
+
+
+        {
+            std::vector<std::vector<int>> combinationSum(std::vector<int>& candidates , int target)
+            {
+                std::vector<int> state ;  //子集，收集备用
+                std::sort(candidates.begin() , candidates.end()) ;
+                int start ;  //candidates中的索引
+                std::vector<std::vector<int>> res; //结果列表
+
+                return res; 
+            }
+
+            void backtrack(vector<int> &state, int target, vector<int> &choices, int start, vector<vector<int>> &res) {
+                // 子集和等于 target 时，记录解
+                if (target == 0) {
+                    res.push_back(state);
+                    return;
+                }
+                // 遍历所有选择
+                // 剪枝二：从 start 开始遍历，避免生成重复子集
+                for (int i = start; i < choices.size(); i++) {
+                    // 剪枝一：若子集和超过 target ，则直接结束循环
+                    // 这是因为数组已排序，后边元素更大，子集和一定超过 target
+                    if (target - choices[i] < 0) {
+                        break;
+                    }
+                    // 尝试：做出选择，更新 target, start
+                    state.push_back(choices[i]);
+                    // 进行下一轮选择
+                    backtrack(state, target - choices[i], choices, i, res);
+                    // 回退：撤销选择，恢复到之前的状态
+                    state.pop_back();
+                }
+            }
+
+        }
+
+
+
+    std::vecotr<std::vector<int>> combinationSum2(std::vector<int>& candidates , int target)
+    {
+        std::vector<int> state ; //子集
+        std::sort(candidates.begin() , candidates.end());
+        int start = 0;
+        std::vector<std::vector<int>> res; 
+        backtrack(state , target , candidates , start , res);
+        return res ;
+    } 
+
+    void backtrack(std::vector<int>& state , int target, std::vector<int>& choices , int start , std::vector<std::vector<int>> &res) 
+    {   
+        //在backtrack 对 state 进行检查
+        //子集和等于 target 时 ， 记录解
+        if(target == 0)
+        {
+            res.push_back(state) ;
+            return ;
+        }
+        //遍历所有选择
+        //减枝二：从start开始遍历 ， 避免生成重复子集
+        //减枝三：从start开始遍历 ， 避免重复选择同一元素
+        for(int i = start ; i < choices ; i++)
+        {   
+            if(target - choice[i] < 0){
+                break;
+            }
+
+            if(i> start && choice[i] == choices[i - 1]){
+                continue;
+            }
+
+            // 尝试：做出选择 ，更新target , start
+            state.push_back([choice[i]]);
+            // 进行下一轮选择 
+            backtrack(state , target - choice[i] , choice , i + 1 ,res) ; 
+            // 回退
+            state.pop_back();
+        }
+    }
+
+        /*  输入：nums = [1,2,3]
+            输出：[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+
+            输入：nums = [0,1]
+            输出：[[0,1],[1,0]]
+
+            输入：nums = [1]
+            输出：[[1]] */
+        class solution{
+            /* > 思想描述：
+            1. 第 0 位，把数组中每一个元素轮流交换到位置 0，固定它；
+            2. 递归去处理第 1 位，同样把后面所有元素轮流交换到位置 1，固定；
+            3. ……
+            4.  当 `x == nums.size()-1`：已经固定完前面所有位置，
+                只剩最后一个元素，得到一组完整排列，存入结果。 */
+            public:
+                std::vector<std::vector<int>> permute(std::vector<int>& nums)
+                {
+                    dfs(nums , 0);
+                    return  res ;
+                }
+            private:
+                std::vector<std::vector<int>> res ; 
+                void dfs(std::vector<int> nums , int x)
+                {
+                    if( x == nums.size() - 1)
+                    {
+                        res.push_back(nums) ; 
+                        return ;
+                    }
+                    //从x位置开始向后
+                    for(int i = x ; i < nums.size() ; i++)
+                    {
+                        std::swap(nums[i] , nums[x]);
+                        dfs(nums , x+1);
+                        std::swap(nums[i] , nums[x]) ; 
+                    }
+                }
+            }
+
+
+
+
+        /* 
+            给定一个可包含重复数字的序列 nums ，按任意顺序 返回所有不重复的全排列
+            nums = [1,1,2]
+            输出：
+            [[1,1,2],
+            [1,2,1],
+            [2,1,1]]
+        */
+        class Solution{
+            public:
+                std::vector<std::vevtor<int>> permuteUnique(std::vector<int>& nums)
+                {
+                    dfs(nums , 0);
+                    return res ;
+                }
+            private:
+                std::vector<std::vector<int>> res;
+                void dfs(std::vector<int> &nums , int x)
+                {
+                    if(x == nums.size() - 1)
+                    {
+                        res.push_back(nums);
+                        return ; 
+                    }
+                    std::set<int> st;
+                    for(int i = x ; i < nums.size() ;i++)
+                    {   
+                        if(st.find(nums[i]) != st.end())
+                            continue;
+                        st.insert(nums[i]);
+                        std::swap(nums[i] , nums[x]);
+                        dfs(nums ,x+1);
+                        std::swap(nums[i] , nums[x]);
+                    }
+                }
+            }
+    
+
+
+            //86. 分隔链表
+            /* 给你一个链表的头节点 head 和一个特定值 x ，
+            请你对链表进行分隔，使得所有 小于 x 的节点都出现在 大于或等于 x 的节点之前。
+            你应当 保留 两个分区中每个节点的初始相对位置。
+            */
+
+            /*   输入：head = [1,4,3,2,5,2], x = 3
+                输出：[1,2,2,4,3,5]     
+            */
+
+    class Solution{
+        public:
+        ListNode* partition(ListNode* head , int x)
+        {
+            //在堆内新建值为0的链表节点
+            ListNode* smlDummy = new ListNode(0) , *bigDummy = new ListNode(0) ;
+            
+            //遍历链表
+
+            //别名 smlDummy 、bigDummy为链表首节点
+            ListNode *sml = smlDummy , *big = bigDummy ;
+            while (head != nullptr)
+            {
+                if(head -> val < x)
+                {
+                    sml -> next = head ;
+                    sml -> next = head;
+                    sml = sml -> next ;
+                }else{
+                    big -> next = head ;
+                    big = big -> next ; 
+                }
+                head = head -> next ; //遍历链表
+            }
+
+            sml -> next = bigDummy ->next;
+            big -> next = nullptr;
+
+            return smlDummy -> next ;
+
+        }
+        
+
+    }
+
+        //242.有效的字母异位词
+        /*  输入: s = "anagram", t = "nagaram"
+            输出: true
+            示例 2:
+
+            输入: s = "rat", t = "car"
+            输出: false */
+
+        #include <unordered_map>
+
+        class solution
+        {
+        public:
+            bool isAnagram(std::string , std::string t)
+            {
+                if(s.length() != t.length())
+                {
+                    return false ; 
+                }
+                std::unordered_map<char , int> dic ;
+                //统计字符串s 个字符数量， 遇到 +1;
+                for(char c:s)
+                {
+                    dic[c] += 1;
+                }
+                //统计字符串t各字符的数量 ， 遇到-1
+                for(char c:t){
+                    dic[c] -= 1 ;              
+                }
+
+                for(auto kv : dic){
+                    if(kv.second != 0)
+                        return false ; 
+                }
+
+                return true ;
+            }        
+        };
+
+        // 946 验证栈序列
+        // 给定压入序列 pushed 和弹出序列 popped ，
+        // 则压入 / 弹出操作的顺序（即排列）是 唯一确定 的
+        //#include <stack>
+        //pushed = [1,2,3,4,5], popped = [4,5,3,2,1]
+        // 为何4可以先传出，因为4压入前，5还没压入
+        
+        /* "    push(val)：入栈，元素压栈顶
+                pop()：弹出栈顶，不返回元素
+                top()：返回栈顶引用，不删除
+                empty()：判空
+                size()：元素个数" */
+        #include <stack>
+        class Solution {
+            public:
+                bool validateStackSequences(std::vector<int>& pushed , std::vector<int>& popped)
+                {
+                    std::stack<int> stk;
+                    int i = 0 ;
+                    for(int num : pushed)
+                    {
+                        stk.push(num) ;  // num入栈
+                        while (!stk.empty() && stk.top() == popped[i])
+                        {
+                            stk.pop() ;
+                            i++ ;
+                        }
+                    }
+                    return stk.empty() ; // 弹出则stk为空
+                }
+        };
+
+    //  54 螺旋矩阵
+    /*  输入：matrix = [[1,2,3],[4,5,6],[7,8,9]]
+        输出：[1,2,3,6,9,8,7,4,5] */
+
+
+    class Soltuion{
+        public:
+        std::vector<int> spiralOrder(std::vector<std::vector<int>>& matrix)
+        {
+            if(matrix.empty()) return {};
+            // l （动态遍历左边界） ， r 矩阵列数 (动态右边界)， t（动态上边界） ;   b = 矩阵行数（动态下边界），  :
+            int l = 0 , r = matrix[0].size() - 1 , t = 0 , b = matrix.size() - 1 ; 
+            std::vector<int> res ; 
+            while(true){
+
+                //四个边界分别作为遍历起点
+                //break条件， 基于方向 判断左右边界是否冲突越界
+                for(int i = l ; i <= r ; i++) res.push_back(matrix[t][i]) ; 
+                    if(++t > b)  break;  //判断列 上边界减少
+                
+                for(int i = t ; i <= b ; i++) res.push_back(matrix[i][r]) ;
+                    if(l > --r) break;
+
+                for(int i = r ; i >= l ; i--) res.push_back(matrix[b][i]) ;
+                    if(t > --b) break ; 
+
+                for(int i = b ; i >= t ; i--) res.push_back(matrix[i][l]) ;
+                    if(++l > r) break;
+            }
+            return res ;
+        }
+    };
+
+
+
+    //55 跳跃游戏
+    /* 
+    输入：nums = [2,3,1,1,4]
+    输出：true
+    解释：可以先跳 1 步，从下标 0 到达下标 1, 然后再从下标 1 跳 3 步到达最后一个下标。
+ 
+    输入：nums = [3,2,1,0,4]
+    输出：false
+    解释：无论怎样，总会到达下标为 3 的位置。但该下标的最大跳跃长度是 0 ， 所以永远不可能到达最后一个下标。 */
+
+    class Solution{
+        public:
+        //所有元素决定的跳跃区间把整个数组都覆盖了
+        
+        //遍历每个位置i ， 只需考虑每个前面的位置 可以跳过来
+        bool canJump(std::vector<int>& nums)
+        {
+            for(int i = 0 , j = 0 ;  i < nums.size() ; i++)
+            {
+                if(j < i)
+                    return false;
+                j = std::max(j , i + nums[i]) ; 
+            }
+            return true ; 
+        }
+    };
+
+
+
+    //选择排序算法
+    void selection(int a[] , int  n)
+    {
+        //每一轮确定一个最小值的位置
+        //只需要排 n‑1 轮，最后一个元素自然有序，没问题。
+
+        //维护中间变量 minIndex
+        for(int i = 0 ; i < n - 1 ; i++)
+        {
+            int minIndex  =  i ; //     
+            for(int j = i+1 ; j < n ; j++)
+            {
+                if(a[j] < a[minIndex])
+                {
+                    minIndex = j ; 
+                }
+            }
+            if(minIndex != i)
+            {
+                std::swap(a[i] , a[minIndex]);
+            }
+        }
+    }
+
+
+    void selection(std::vector<int> a )
+    {
+        int n = a.size();
+        for(int i = 0 ; i< n-1  ; i++)
+        {
+            int minIndex = i ;
+            for(int j = i+1 ; j < n ; j++)
+            {
+                if(a[j] < a[minIndex])
+                {
+                    minIndex = j ; 
+                }
+            }
+            if(minIndex != i)
+            {
+                std::swap(a[i] , a[minIndex]);
+            }
+        }
+    }
+
+
+    //快速排序
+    void quicksort(std::vector<int>& a ,int l , int r)
+    {
+        if( l > r) return ; 
+        int piovt_index  = partition(a,l,r);
+
+        //piovt_index 不作为 两侧排序的边界
+        quicksort(a, l , piovt_index - 1);
+        quicksort(a, piovt_index + 1  , r);
+    }
+
+    int  partition(std::vector<int>& a , int l , int r)
+    {   
+        //选择最后一个元素作为pivot
+        // < 基准的 放左边， > 基准的放右边， 左右两侧再递归处理
+        int pivot = a[r] ; 
+        int i = l - 1 ;
+
+        for(int j = l ; j < r ; j++)
+        {
+            if(a[j] < pivot) {
+                i++; 
+                // 进入if ，即找到一个pivot右侧的一个元素
+                // i为放置元素索引
+                std::swap(a[i] , a[j]) ;
+            }
+        }
+        //将pivot 放到正确的位置
+        std::swap(a[i+1] , a[r]) ;  //小于pivot的数量为 i , piovt
+        //返回pivot的位置
+        return i + 1 ; 
+    }
+
+
+        /* 爬楼梯最小代价：动态规划 */
+    int minCostClimbingStairsDP(std::vector<int> &cost) {
+        int n = cost.size() - 1 ; 
+        if(n == 1 || n == 2)
+        {
+            return cost[n];
+        }
+        std::vector<int> dp(n+1) ; 
+        dp[1] = cost[1] ;
+        dp[2] = cost[2] ;
+
+        for(int i = 3 ; i <= n ;i++)
+        {
+            dp[i] = min(dp[i-1], dp[i-2]) + cost[i] ;
+        }
+        return dp[n] ; 
+    }
+
+
+    int minCostClimbingStairsDPComp(std::vector<int> &cost) {
+       int n = cost.size() - 1;
+       if(n == 1 || n == 2)
+       {
+            return cost[n] ; 
+       }
+       int a = cost[1] , b = cost[2];
+       for(int i = 3 ; i <= n ; i++)
+       {
+            int tmp = b;
+            b = min(a, tmp) + cost[i] ; 
+            a = tmp ; 
+       }
+       return b ; 
+    }
+
+    int minPathSumDFS(std::vector<std::vector<int>>& grid , int i , int j)
+    {
+        if(i == 0 && j == 0)
+        {
+            return grid[0][0];
+        }
+
+        if(i < 0 || j < 0 )
+            return INT_MAX;
+
+        int  up = minPathSumDFS(grid , i-1 , j);
+        int left = minPathSumDFS(grid , i , j - 1 );
+
+        return std::min(left , up) != INT_MAX ? std::min(left , up) + grid[i][j] : INT_MAX ;
+    }
+
+
+    int minPathSumDFSMem(std::vector<std::vector<int>> &grid, std::vector<std::vector<int>> &mem, int i, int j) {
+        if (i == 0 && j == 0)
+        {
+            return grid[0][0];
+        }
+
+        if(i < 0 || j < 0 )
+            return INT_MAX;
+
+        if(men[i][j] != -1)
+        {
+            return men[i][j] ; 
+        }
+        int  up = minPathSumDFS(grid , i-1 , j);
+        int left = minPathSumDFS(grid , i , j - 1 );
+        men[i][j] = std::min(left,up) != INT_MAX ? std::min(left, up) + grid[i][j] : INT_MAX ;
+        return men[i][j] ;
+    }
+
+
+    int minPathSumDP(std::vector<std::vector<int>> & grid)
+    {   
+        // n  
+        int n = grid.size() , m = grid[0].size() ; 
+        std::vector<std::vector<int>> dp(n  , std::vector<int> (m));
+        dp[0][0] = grid[0][0];
+        // 状态转移：首行
+        for(int j = 1 ; j < m ; j++)
+        {
+            dp[0][j] = dp[0][j-1] + grid[0][j];
+        }
+        // 状态转移：首列
+        for(int i = 1 ; i < n ; i++)
+        {
+            dp[i][0] = dp[i-1][0] + grid[i][0] ; 
+        }
+        // 状态转移：其余行和列
+        for(int i = 1 ; i < n ; i++){
+            for(int j = 1 ; j < m ; j++)
+            {
+                dp[i][j] = std::min(dp[i][j-1] , dp[i-1][j]) + grid[i][j];
+            }
+        }
+        return dp[n-1][m-1];
+    }
+    
+
+
+    // 相交链表（双指针，清晰图解）
+    class Solution {
+    public:
+        ListNode* getIntersection(ListNode* headA , ListNode* headB)
+        {
+            // 若遍历完a , 再遍历b  , 
+            ListNode* A = headA  , *B = headB ;
+            while (A != B)
+            {
+                A = A != nullptr ? A->next : headB;
+                B = B != nullptr ? B->next : headA; 
+            }   
+            return A ; 
+        }
+
+        bool validdateStackSequences(std::vector<int>& pushed , std::vector<int>& popped)
+        {
+            std::stack<int> stk;
+            int i = 0;
+            for(int num : pushed)
+            {
+                stk.push(num);
+                while(!stk.empty() && stk.top() == popped[i])  //循环判断与出栈
+                {
+                    stk.pop() ;
+                    i++ ; 
+                }
+            }
+            return stk.empty();
+        }
+    };
+
+    // = ===========================================================
+    //0-1背包问题
+    //状态[i,c] 对应的子问题为：前i个物品在容量为c的背包中的最大价值， 记为dp[i,c]
+    int KnapsackDP(std::vector<int> &wgt , std::vector<int> &val , int cap)
+    {
+        int n = wgt.size() ; 
+        std::vector<std::vector<int>> dp(n+1 , std::vector<int>(cap+1 ,0));
+        for(int i = 1; i<= n; i++)
+        {
+            for(int c = 1 ;c <= cap; c++)
+            {
+                if(wgt[i-1] > c)
+                {
+                    dp[i][c] = dp[i-1][c] ;
+                }else{
+                //这里的val[i-1] 为 物品i的价值
+                    dp[i][c] = std::max(dp[i-1][c] ,dp[i-1][c-wgt[i-1]] + val[i-1]);
+                }
+            }
+        }
+        return dp[n][cap] ;
+    }
+
+    // 暴力搜索
+    int knapsackDFS(std::vector<int> &wgt , std::vector<int> &val , int i , int c)
+    {
+        /*   递归参数：状态 
+             返回值：子问题的解 
+             终止条件：当物品编号越界 或背包剩余容量为 时，终止递归并返回价值 
+             剪枝：若当前物品重量超出背包剩余容量，则只能选择不放入背包。 */
+        if(i == 0 || c == 0)
+        {
+            return 0 ;
+        }
+        if(wgt[i-1] > c){
+            return knapsackDFS(wgt , val , i - 1 ,c);
+        }
+        int no = knapsackDFS(wgt , val , i - 1 ,c);
+        int yes = knapsackDFS(wgt , val , i - 1 ,c - wgt[i-1]) + val[i-1];
+        return std::max(no , yes) ;
+    }
+
+
+    // = ===========================================================
+
+    //两数之和二 ，输入有序数组
+    /*  输入：numbers = [2,7,11,15], target = 9
+        输出：[1,2] 
+        
+        双指针问题：
+        计算和 s = numbers[i] + numbers[j] , 对比s 与 target 
+        因此存可概括为状态 s(i, j)
+        */
+    class Solution {
+    public:
+        std::vector<int> twoSum(std::vector<int>& numbers , int target)
+        {
+            int i = 0 , j = numbers.size() - 1 ; 
+            while(i < j)
+            {
+                int s = numbers[i] + numbers[j] ; 
+                if(s < target) i++ ;  // 行+1 
+                else if (s > target)  j--  ; // 列-1
+                else return{i+1 , j+1} ; // got
+            }
+            return {} ;
+        }
+    };
+
+
+    //102. 二叉树的层序遍历（广度优先遍历，清晰图解）
+    class TreeNode
+    {
+        public:
+            int val ;
+            TreeNode* left; 
+            TreeNode* right ;
+
+    };
+
+    class Solution 
+    {
+        public:
+        std::vector<std::vector<int>> levelOrder(TreeNode* root)
+        {
+            std::queue<TreeNode*> que;
+            std::vector<std::vector<int>> res ;
+            if(root != nullptr) que.push(root);  // que 率先填入根节点
+            while(!que.empty())
+            {
+                std::vector<int> tmp ;
+                //对于这个for循环，虽然在循环中对que添加了元素，
+                //但后续迭代的i是基于最开始的i 
+
+                //每个层级对应每一次循环的结束，下个层级新开一个循环
+                for(int i = que.size(); i>0 ; i--){
+                    root = que.front() ;
+                    que.pop() ;
+                    tmp.push_back(root->val) ;
+                    if(root -> left != nullptr) que.push(root -> left) ; 
+                    if(root -> right != nullptr)  que.push(root -> right) ;
+                }   
+                res.push_back(tmp) ;
+            } 
+            return res ;
+        }
+    };
+
+
+
+    //二分法
+    class Solution
+    {
+        public :
+        int search (std::vector<int>& nums , int target)
+        {
+            int i = 0 , j = nums.size() -1 ; 
+            while(i <= j)
+            {
+                int m = (i+j)/2;
+                if(nums[m] < target) i = m+1;
+                else if(nums[m] > target) j = m-1 ;
+                else return m ;
+            }
+            return -1 ; 
+        }
+    };
