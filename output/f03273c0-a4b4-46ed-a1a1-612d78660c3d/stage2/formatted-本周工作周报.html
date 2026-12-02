@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>本周工作周报</title>
+<style>
+:root {
+  /* Typography —— 映射自 business-report 主题 token */
+  --typography-fontFamily-heading: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --typography-fontFamily-body: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --typography-fontFamily-code: Consolas, "Source Code Pro", monospace;
+  --typography-fontSize-coverTitle: 22pt;
+  --typography-fontSize-coverCategory: 14pt;
+  --typography-fontSize-h1: 20pt;
+  --typography-fontSize-h2: 15pt;
+  --typography-fontSize-h3: 13pt;
+  --typography-fontSize-body: 12pt;
+  --typography-fontSize-small: 9pt;
+  --typography-lineHeight-body: 1.6;
+  --typography-fontWeight-heading: 700;
+  --typography-fontWeight-body: 400;
+  --typography-fontWeight-emphasis: 700;
+
+  /* 语义别名（不与 token 同名，避免自引用） */
+  --fs-cover-title: var(--typography-fontSize-coverTitle);
+  --fs-cover-cat: var(--typography-fontSize-coverCategory);
+  --fs-h1: var(--typography-fontSize-h1);
+  --fs-h2: var(--typography-fontSize-h2);
+  --fs-h3: var(--typography-fontSize-h3);
+  --fs-body: var(--typography-fontSize-body);
+  --fs-small: var(--typography-fontSize-small);
+  --ff-heading: var(--typography-fontFamily-heading);
+  --ff-body: var(--typography-fontFamily-body);
+  --ff-mono: var(--typography-fontFamily-code);
+  --lh-body: var(--typography-lineHeight-body);
+  --fw-bold: var(--typography-fontWeight-heading);
+  --fw-normal: var(--typography-fontWeight-body);
+
+  /* Color —— :root 是定义处，此处写值不属裸值禁令 */
+  --color-primary: #1565C0;
+  --color-secondary: #0288D1;
+  --color-accent: #00897B;
+  --color-text: #212121;
+  --color-muted: #616161;
+  --color-border: #E0E0E0;
+  --color-surface: #F5F7FA;
+  --color-heading: #1A237E;
+  --color-callout-bg: #EEF4FB;
+  --color-on-primary: #FFFFFF;
+
+  /* Spacing & layout */
+  --spacing-paragraph: 0.75em;
+  --spacing-section: 2.2em;
+  --spacing-block: 1.2em;
+  --page-content-width: var(--layout-maxContentWidth, 160mm);
+  --margin-page: 2.5cm;
+}
+
+@page {
+  margin: var(--margin-page);
+  @bottom-center { content: "第 " counter(page) " 页"; }
+}
+@page cover {
+  @bottom-center { content: none; }
+}
+section[role="cover"] { page: cover; }
+
+body {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 封面 */
+.cover-kicker {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-cat);
+  color: var(--color-primary);
+  font-weight: var(--fw-bold);
+  text-align: center;
+  margin-top: 5cm;
+  letter-spacing: 0.2em;
+}
+.cover-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-title);
+  color: var(--color-heading);
+  font-weight: var(--fw-bold);
+  text-align: center;
+  margin-top: 0.8cm;
+  margin-bottom: 0.6cm;
+}
+.cover-sub {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  color: var(--color-muted);
+  text-align: center;
+}
+.cover-meta {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  color: var(--color-text);
+  text-align: center;
+  margin-top: 3.5cm;
+}
+
+/* 目录 */
+.toc-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  color: var(--color-heading);
+  font-weight: var(--fw-bold);
+  text-align: center;
+  margin-bottom: 1.2cm;
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; }
+.toc-list li { font-family: var(--ff-body); font-size: var(--fs-body); margin: 0.5em 0; }
+.toc-list ol li { padding-left: 1.5em; color: var(--color-muted); font-size: var(--fs-small); }
+
+/* 标题层级 */
+h1 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  color: var(--color-heading);
+  font-weight: var(--fw-bold);
+  margin-top: var(--spacing-section);
+  margin-bottom: var(--spacing-block);
+  border-bottom: 2px solid var(--color-primary);
+  padding-bottom: 0.3em;
+}
+h2 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h2);
+  color: var(--color-primary);
+  font-weight: var(--fw-bold);
+  margin-top: var(--spacing-block);
+  margin-bottom: 0.6em;
+}
+h3 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h3);
+  color: var(--color-heading);
+  font-weight: var(--fw-bold);
+  margin-top: 1em;
+  margin-bottom: 0.4em;
+}
+
+/* 正文元素 */
+p {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+  text-align: justify;
+  text-indent: 2em;
+  margin-top: 0;
+  margin-bottom: var(--spacing-paragraph);
+}
+ol, ul { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); margin-bottom: var(--spacing-paragraph); }
+li { margin-bottom: 0.4em; }
+code {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-small);
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+strong { font-weight: var(--fw-bold); color: var(--color-heading); }
+
+/* 表格 */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--spacing-block);
+  margin-bottom: var(--spacing-block);
+  font-family: var(--ff-body);
+  font-size: var(--fs-small);
+}
+caption {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-body);
+  color: var(--color-heading);
+  font-weight: var(--fw-bold);
+  text-align: left;
+  margin-bottom: 0.5em;
+}
+thead th {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--fw-bold);
+  text-align: left;
+  padding: 0.5em 0.6em;
+  border: 1px solid var(--color-primary);
+}
+tbody td {
+  padding: 0.45em 0.6em;
+  border: 1px solid var(--color-border);
+  vertical-align: top;
+  text-align: left;
+}
+tbody tr:nth-child(even) td { background: var(--color-surface); }
+
+/* 摘要卡 */
+.executive-summary {
+  background: var(--color-callout-bg);
+  border: 1px solid var(--color-border);
+}
+.executive-summary td { padding: 0.9em 1.1em; }
+.executive-summary p { text-indent: 0; }
+
+/* 提示块 */
+p.callout {
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-surface);
+  padding: 0.6em 0.9em;
+  text-indent: 0;
+  margin-top: var(--spacing-block);
+}
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cover-kicker">机器人控制算法组</p>
+  <p class="cover-title">本周工作周报</p>
+  <p class="cover-sub">点位仿真器与避障 · 硬件通信层协议切换</p>
+  <p class="cover-meta">周期：2026 年 11 月 17 日 — 11 月 21 日</p>
+</section>
+
+<section role="cover">
+<nav class="doc-toc" aria-label="文档目录">
+  <p class="toc-title">目录</p>
+  <ol class="toc-list">
+    <li><a href="#section-1">一、本周完成工作</a>
+      <ol>
+        <li><a href="#section-1-1">（一）点位仿真器与避障</a></li>
+        <li><a href="#section-1-2">（二）硬件通信层：remote_motion → stream_motion 切换</a></li>
+      </ol>
+    </li>
+    <li><a href="#section-2">二、关键问题与解决</a></li>
+    <li><a href="#section-3">三、下周计划</a></li>
+  </ol>
+</nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+<h1 id="section-1">一、本周完成工作</h1>
+
+<table class="executive-summary">
+  <tbody>
+  <tr><td>
+    <p><strong>本周概览</strong></p>
+    <p>本周工作围绕两条主线展开：一是点位仿真器的持续完善，重点完成避障功能的工程化集成与点位往返（pickin/pickout）路径仿真；二是硬件通信层的协议升级，发那科机械臂由 remote_motion（RMI）向 stream_motion（J519）切换，本周继续推进与上层软件的适配调试。两条线均已从"功能可用"推进到"有测试数据支撑、有回归验证"的阶段。</p>
+  </td></tr>
+  </tbody>
+</table>
+
+<h2 id="section-1-1">（一）点位仿真器与避障</h2>
+<p>本周围绕机械臂仿真平台，从避障算法集成、点位路径仿真到交互稳定性三个层面推进，形成可量化、可回归的工程成果。</p>
+
+<h3>1. 避障功能完整集成</h3>
+<p>按设计方案完成四步落地，新增 <code>include/collision/</code> 下五个模块（SDF 场、SDF 构建、球体拟合、避障代价、避障因子）及 <code>planWithObstacle()</code> 规划接口，配套四个测试程序。核心指标：连杆碰撞球由手工 15 球（最大空档 0.696 m）改为自动拟合 21 球、全部间隙小于 5 mm；SDF 梯度与中心差分误差 5.9e-13，因子雅可比误差 3.3e-9；端到端最近距离由 -0.0248 m（穿透）改善为 +0.0141 m（安全），端点误差小于 1e-5 rad。避障已接入拖拽 GUI 的四处规划入口，83 万体素 SDF 建场约 1.5 秒，带避障规划约 99.6 ms（无避障约 8 ms），可用 O 键实时切换。</p>
+
+<h3>2. 点位往返路径仿真器</h3>
+<p>新增 <code>point_simulator.cpp</code>，实现 pickin / pickout 两段示教点位路径的分段规划与首尾相接回放。点位取自 R1000 示教 JSON，接入时完成 J2–J3 耦合角度换算；抓取目标以场景中的固定箱体为基准，沿接近方向预留"半边长 + 40 mm 抓取偏置"的安全距离。抓取段单独关闭避障，避免 SDF 将目标箱体误判为障碍而把末端推离抓取点。提供 Pickin / Pickout / Gohome 触发键与暂停、避障、碰撞球可视化开关。</p>
+
+<h3>3. 交互规划与稳定性修复</h3>
+<p>拖拽规划新增三项关键修复：一是为笛卡尔模式引入独立的 Qc 参数（<code>cart_qc_sigma=100</code>），消除 GP 先验压过位姿因子导致的末端偏离（误差 2.14e-2 → 3.63e-5）；二是改为分步 IK（step 5 cm），化解腕部奇异引发的绕圈，精度由 1.7e-4 提升到 9.1e-7 m；三是增加关节速度上限（1.5 rad/s），自动拉长轨迹时长以满足限位。同时把拖拽拾取从 <code>mjv_select</code> 改为射线-球求交，并按末端 mesh 自动生成包围球（R=0.712 m），解决了"被墙体拦截、点不中吸盘"的交互问题。</p>
+
+<h3>4. 验证与工程整理</h3>
+<p>十个测试程序全部通过（sphere_fit、sdf、obstacle_factor、collision_check、drag_chain、gp_pose_goal、gp_traj、kinematics、workspace_factor、gp_prior），其中拖拽链路测试 45 项全过。修复 MinGW Debug 构建下 <code>too many sections</code> 报错（-Wa,-mbig-obj），并完成 mujoco_test 目录按 apps / include / models / tests / cmake 的结构化整理。</p>
+
+<h2 id="section-1-2">（二）硬件通信层：remote_motion → stream_motion 切换</h2>
+<p>硬件侧以 J519 新一代协议为方向，完成协议栈实现与真机验证，本周聚焦于新旧软件接口的适配与现场可复现性调试。</p>
+
+<h3>1. 新一代 J519 协议栈落地</h3>
+<p>完成与 FANUC 官方驱动同款的新一代 Stream Motion 协议实现：Start(200) / 命令(201) / 能力查询(7)，416 字节状态包，经 RMI 启动 TP 程序 STREAM_MOTN。链路为"TestManager（Python 3.8）→ StreamTestRunner（Python 3.11）→ fanuc_ucl → 控制器 UDP 60015"，并沉淀为仅需 numpy 的纯 Python 单文件测试，现场环境可直接运行。</p>
+
+<h3>2. 真机验证与刹车控制工具</h3>
+<p>前期已在 M-20iD/35 与 R-1000iA/100F 上跑通 J2 往返 5°：后者实测 5.0004°、终点误差 J2 0.0002°/J3 0.0017°，493 条命令无序号跳变。针对 MOTN-615 报警，定位到加装 J519 后须关闭刹车控制，新增 brake_ctrl 工具支持经 RMI 只读查看、备份后关闭、按备份恢复（R-1000iA 原值 [1..6]=1、[7..9]=0）。</p>
+
+<h3>3. 本周软件适配调试</h3>
+<p>围绕"与现有软件平滑适配"，本周更新并同步了协议核实笔记、新机器人测试 SOP、刹车控制工具、J519 UDP 仿真器、端到端测试与 README，以及 Ubuntu 部署包与校验清单。调试重点集中在三方面：新旧协议关节角表示对齐（报文为 AbsDeg，J3_abs = J3_fanuc + J2，需与 RMI 的 FanucDeg 换算比较）、跨进程时钟一致性、现场可复现性。测试覆盖 pytest 3.11 下 101 项、3.8 下 97 项。</p>
+
+<h1 id="section-2">二、关键问题与解决</h1>
+
+<table>
+  <caption>本周主要技术问题与处理措施</caption>
+  <thead>
+    <tr><th>问题</th><th>根因</th><th>解决措施</th><th>效果</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>避障球模型"假安全"</td><td>手工 15 球最大空档 0.696 m</td><td>按 mesh 顶点自动拟合 21 球</td><td>间隙全部 &lt; 5 mm</td></tr>
+    <tr><td>拖拽末端被拽离目标</td><td>Qc=1 时 GP 残差被放大约 400 倍，压过位姿因子</td><td>新增独立 cart_qc_sigma=100</td><td>误差 2.14e-2 → 3.63e-5</td></tr>
+    <tr><td>IK 腕部绕圈</td><td>J5=0 球腕奇异，解沿冗余方向漂移到 ±90°</td><td>分步 IK + 关节限位</td><td>精度 1.7e-4 → 9.1e-7 m</td></tr>
+    <tr><td>抓取点被避障推开</td><td>SDF 把目标箱体当成障碍</td><td>抓取段单独关闭避障</td><td>消除 3.8 cm 拉偏</td></tr>
+    <tr><td>拖拽拾取无响应</td><td>mjv_select 射线先撞 right_wall，且球心未覆盖吸盘</td><td>射线-球求交 + 自动包围球</td><td>覆盖整个执行器</td></tr>
+    <tr><td>MOTN-615 报警中止</td><td>加装 J519 后未关闭刹车控制</td><td>经 RMI 写 FALSE 并重上电</td><td>J2 往返跑通，无报警</td></tr>
+    <tr><td>Debug 构建失败</td><td>GCC -ffunction-sections 致 section 数超 PE/COFF 上限</td><td>MinGW 加 -Wa,-mbig-obj</td><td>8 个 target 编译通过</td></tr>
+    <tr><td>StreamMotion 适配多网卡</td><td>多网卡同网段时 Windows 从错误网卡发包</td><td>SOP 加入 ipconfig/arp 检查与指定路由</td><td>避免"能 ping 通但收不到状态包"</td></tr>
+  </tbody>
+</table>
+
+<p class="callout">&nbsp;&nbsp;两点值得沉淀为长期约定：其一，避障球模型的准确性是前置条件——模型不准时上避障会"以为安全而实际撞"；其二，SDF 越界不能当作安全（上游抛异常后 hinge 捕获返回 0，等于"不知道就放行"），该隐患需在后续版本中改为保守处理。</p>
+
+<h1 id="section-3">三、下周计划</h1>
+
+<ol>
+  <li><strong>避障工程化收尾：</strong>验证插值避障因子在窄通道场景的收益（当前单次 linearize 约 8 ms → 15 ms），按"cell=5cm、eps=2cm、obs_sigma=1e-2"默认参数固化配置；用独立于自身的碰撞检查工具复核规划结果，避免自证。</li>
+  <li><strong>点位仿真器联调：</strong>补齐 pickin/pickout 全流程闭环测试，核对示教点位到见面坐标系的换算子项，并评估与真实抓取偏移规则（PR44/PR45）的对齐。</li>
+  <li><strong>stream_motion 适配闭环：</strong>完成新旧协议在同一静止位姿下的关节读数比对（目标差值 &lt;0.001°），形成 remote_motion 与 stream_motion 的运动效率对照报告；固化"刹车控制开关 + 重新上电"的现场 SOP。</li>
+  <li><strong>现场可复现性：</strong>按新机器人 SOP 走一遍完整流程（网络、控制器前提、执行、收尾），复核 Ubuntu 部署包与 MANIFEST 校验，补齐多网卡路由等现场 checklist 项。</li>
+  <li><strong>回归与文档：</strong>保持十个测试程序的持续回归；将避障五坑、协议换算约定、参数口径整理进项目文档，降低新人上手成本。</li>
+</ol>
+
+</section>
+
+</body>
+</html>

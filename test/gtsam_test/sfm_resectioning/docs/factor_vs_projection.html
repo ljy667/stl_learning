@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>一个因子 = 一个方程？——因子图与投影方程的咬合</title>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    svg: { fontCache: 'global' },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --panel: #ffffff;
+    --text: #1e1e1c;
+    --muted: #6b6a65;
+    --faint: #9a9890;
+    --line: #e2e0d9;
+    --blue: #185fa5;
+    --blue-bg: #eaf2fb;
+    --teal: #0f6e56;
+    --teal-bg: #e8f5f0;
+    --amber: #854f0b;
+    --amber-bg: #fdf3e2;
+    --code-bg: #f0eee8;
+    --fig-bg: #101218;
+  }
+  html[data-theme="dark"] {
+    --bg: #14151a;
+    --panel: #1b1d24;
+    --text: #e8e7e2;
+    --muted: #a3a19a;
+    --faint: #7a7872;
+    --line: #2c2e36;
+    --blue: #85b7eb;
+    --blue-bg: #12212f;
+    --teal: #5dcaa5;
+    --teal-bg: #0f2420;
+    --amber: #fac775;
+    --amber-bg: #2a2113;
+    --code-bg: #22242c;
+    --fig-bg: #0b0d11;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      --bg: #14151a;
+      --panel: #1b1d24;
+      --text: #e8e7e2;
+      --muted: #a3a19a;
+      --faint: #7a7872;
+      --line: #2c2e36;
+      --blue: #85b7eb;
+      --blue-bg: #12212f;
+      --teal: #5dcaa5;
+      --teal-bg: #0f2420;
+      --amber: #fac775;
+      --amber-bg: #2a2113;
+      --code-bg: #22242c;
+      --fig-bg: #0b0d11;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+                 "PingFang SC", "Hiragino Sans GB", sans-serif;
+    font-size: 15px;
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 96px; }
+
+  /* ---------- header ---------- */
+  header.hero {
+    padding: 64px 0 36px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .kicker {
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.4;
+    font-weight: 600;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  .lede {
+    font-size: 15px;
+    color: var(--muted);
+    margin: 0;
+    max-width: 640px;
+  }
+  .meta {
+    margin-top: 20px;
+    font-size: 12.5px;
+    color: var(--faint);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+
+  .theme-btn {
+    position: absolute;
+    top: 64px; right: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: color .15s, border-color .15s;
+  }
+  .theme-btn:hover { color: var(--text); border-color: var(--faint); }
+
+  /* ---------- toc ---------- */
+  nav.toc {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 48px;
+  }
+  nav.toc .toc-title {
+    font-size: 12px;
+    letter-spacing: .12em;
+    color: var(--faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc li { margin: 5px 0; }
+  nav.toc a {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color .15s;
+  }
+  nav.toc a:hover { border-bottom-color: var(--blue); }
+  nav.toc .sub { color: var(--muted); font-size: 13.5px; }
+
+  /* ---------- section ---------- */
+  section { margin-bottom: 68px; scroll-margin-top: 24px; }
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h2 .num {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .05em;
+  }
+  h2 + .h2sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 {
+    font-size: 16.5px;
+    font-weight: 600;
+    margin: 38px 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--blue);
+    line-height: 1.5;
+  }
+  p { margin: 0 0 14px; }
+  strong { font-weight: 600; }
+  em { font-style: normal; color: var(--blue); }
+
+  /* ---------- callout ---------- */
+  .callout {
+    background: var(--blue-bg);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 22px 0;
+  }
+  .callout.teal { background: var(--teal-bg); border-left-color: var(--teal); }
+  .callout.amber { background: var(--amber-bg); border-left-color: var(--amber); }
+  .callout .label {
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .callout.teal .label { color: var(--teal); }
+  .callout.amber .label { color: var(--amber); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* ---------- table ---------- */
+  .tbl-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  thead th {
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--muted);
+    border-bottom: 1.5px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--panel); }
+  td code, p code, li code {
+    background: var(--code-bg);
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  /* ---------- code block ---------- */
+  pre {
+    background: var(--fig-bg);
+    color: #d6d5d0;
+    border-radius: 10px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 18px 0;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  pre .cmt { color: #7f8a7a; }
+  pre .key { color: #85b7eb; }
+  pre .val { color: #fac775; }
+
+  /* ---------- figure ---------- */
+  figure.fig {
+    margin: 26px 0;
+    background: var(--fig-bg);
+    border-radius: 12px;
+    padding: 20px 18px 14px;
+    border: 1px solid var(--line);
+  }
+  figure.fig svg { display: block; width: 100%; height: auto; }
+  figcaption {
+    font-size: 12.5px;
+    color: #8f8d87;
+    text-align: center;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  /* ---------- misc ---------- */
+  ul, ol { margin: 0 0 16px; padding-left: 24px; }
+  li { margin: 6px 0; }
+  hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 40px 0;
+  }
+  .chain {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 13px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+    line-height: 2.1;
+    color: var(--muted);
+    margin: 20px 0;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .chain b { color: var(--text); font-weight: 600; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .theme-btn, nav.toc { display: none; }
+    figure.fig { background: #fff; border: 1px solid #ddd; }
+    pre { background: #f5f5f5; color: #222; }
+    section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <button class="theme-btn" id="themeBtn">切换主题</button>
+  <div class="kicker">SfM 学习笔记 · 因子图与几何</div>
+  <h1>一个因子 = 一个方程？</h1>
+  <p class="lede">
+    从「一个因子对应一个方程」这句容易误解的话说起，一直追到投影方程
+    $\lambda\hat{x} = M\tilde{X}$ 如何变成 GTSAM 里那个 <code>camera.project(P) - p</code>。
+    两段问答，其实是同一件事的两半。
+  </p>
+  <div class="meta">
+    <span>主题：PnP / 因子图 / 重投影误差</span>
+    <span>前置：极几何、本质矩阵、DLT、P3P</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="toc-title">目录</div>
+  <ol>
+    <li><a href="#s1">一个因子到底对应几个方程</a>
+      <div class="sub">因子的两样东西 · 为什么是 2 行 · 因子与方程的区别 · 计数</div>
+    </li>
+    <li><a href="#s2">8-3 的投影方程与因子是什么关系</a>
+      <div class="sub">等号 = 残差为零 · 消 λ 就是 project() · 与 DLT 同源</div>
+    </li>
+    <li><a href="#s3">把三个概念放进一张表</a>
+      <div class="sub">投影方程 / DLT / 因子：未知数、度量、最少点数</div>
+    </li>
+    <li><a href="#s4">最后一步：怎么真的解出相机位姿</a>
+      <div class="sub">拆 M 的闭式路线 · LM 的迭代路线 · 为什么必须串联</div>
+    </li>
+  </ol>
+</nav>
+
+<!-- ================================================================== -->
+<section id="s1">
+  <h2><span class="num">01</span>一个因子到底对应几个方程</h2>
+  <p class="h2sub">
+    先修正一句说法：严格讲，一个因子 = 一个残差块 = <strong>2 个</strong>标量方程，不是一个。
+    这个「2」很关键。
+  </p>
+
+  <h3>台阶 1 · 因子在数学上是两样东西</h3>
+  <p>一个因子由两样东西组成，缺一不可：</p>
+  <p>
+    $$\text{因子} \;=\; \underbrace{h(\theta) - z}_{\text{残差函数}} \;+\; \underbrace{\Sigma}_{\text{噪声模型}}$$
+  </p>
+  <ul>
+    <li>$z$：观测值（那对 3D-2D 里的像素 $x_i$）</li>
+    <li>$h(\theta)$：预测值（把 3D 点 $X_i$ 用当前位姿 $\theta$ 投影出来）</li>
+    <li>$\Sigma$：这次观测「有多可信」</li>
+  </ul>
+  <div class="callout">
+    <div class="label">分水岭</div>
+    <p><strong>只有残差，那是方程；加上噪声模型，才是因子。</strong></p>
+  </div>
+
+  <h3>台阶 2 · 为什么是 2 行，不是 1 行</h3>
+  <p>因为像素是二维的：</p>
+  <p>
+    $$\mathbf{r}_i=\begin{bmatrix}u_i^{\text{obs}}-u_i^{\text{pred}}\\[2pt] v_i^{\text{obs}}-v_i^{\text{pred}}\end{bmatrix}\in\mathbb{R}^2$$
+  </p>
+  <p>
+    一个像素有两个独立坐标（横、竖），所以一对 3D-2D 对应天然给出 <strong>2 个标量方程</strong>。
+    这就是为什么 $f_1$ 在雅可比矩阵里占两行、在残差向量里占两个格子。
+  </p>
+  <div class="callout amber">
+    <div class="label">对比</div>
+    <p>
+      八点法里一对同名像点给 <strong>1 个</strong>方程（$x_2^{T}Ex_1=0$ 是一个标量）。
+      PnP 里一对给 <strong>2 个</strong>，因为测量本身是 2 维的。
+      <strong>方程数取决于「观测的维数」，不取决于「点的个数」。</strong>
+    </p>
+  </div>
+
+  <h3>台阶 3 · 因子 ≠ 方程</h3>
+  <p>这一层最容易被忽略，但它是「因子图」这个名字的由来。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>普通方程</th><th>因子</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>要求</td><td>必须严格成立</td><td>尽量成立</td></tr>
+        <tr><td>有噪声怎么办</td><td>无解</td><td>自动降权</td></tr>
+        <tr><td>带权重吗</td><td>不带</td><td>带 $\Sigma$</td></tr>
+        <tr><td>能「解」吗</td><td>能，直接解</td><td>不能，只能「优化」</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    举个具体的：两对观测，一对是清晰的特征点（$\sigma=0.5$ px），一对是模糊的角点（$\sigma=5$ px）。
+    写成方程，两者地位完全平等；写成因子，第二对自动只占 <strong>1/100</strong> 的话语权。
+  </p>
+  <p>方程没有「可信度」这个概念，因子有。</p>
+
+  <h3>台阶 4 · 一个因子在求解时具体做什么</h3>
+  <p>优化器不会「解」因子，它做的是<strong>累加</strong>：</p>
+  <p>
+    $$H=\sum_i J_i^{T}\Sigma_i^{-1}J_i,\qquad b=\sum_i J_i^{T}\Sigma_i^{-1}\mathbf{r}_i$$
+  </p>
+  <p>一个 2 维因子贡献的是：</p>
+  <ul>
+    <li>往 $J$ 里写 <strong>2 行 × 6 列</strong>（对位姿的偏导）</li>
+    <li>往 $r$ 里写 <strong>2 个数</strong></li>
+    <li>往 $H$ 里加一个 <strong>6×6 的小块</strong> $J_i^{T}\Sigma_i^{-1}J_i$</li>
+    <li>往 $b$ 里加一个 <strong>6×1 的小块</strong></li>
+  </ul>
+  <div class="callout teal">
+    <div class="label">更准确的说法</div>
+    <p>
+      一个因子 = 往正规方程里<strong>做一次加法</strong>。
+      $H$ 和 $b$ 是所有因子加出来的，不是解出来的。
+    </p>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 462" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>因子如何组装成正规方程</title>
+      <style>
+        .th{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:14px;font-weight:500}
+        .ts{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:12px;font-weight:400}
+      </style>
+      <defs>
+        <marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <text class="ts" x="44" y="58" fill="#B5D4F4">n 对对应 → n 个因子</text>
+      <text class="ts" x="230" y="58" fill="#B5D4F4">J (8 × 6)</text>
+      <text class="ts" x="392" y="58" fill="#B5D4F4">r (8 × 1)</text>
+
+      <rect x="44" y="80" width="126" height="46" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <text class="th" x="58" y="100" fill="#B5D4F4" dominant-baseline="central">因子 f₁</text>
+      <text class="ts" x="58" y="117" fill="#85B7EB" dominant-baseline="central">X₁ ↔ x₁</text>
+
+      <rect x="44" y="128" width="126" height="46" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <text class="th" x="58" y="148" fill="#9FE1CB" dominant-baseline="central">因子 f₂</text>
+      <text class="ts" x="58" y="165" fill="#5DCAA5" dominant-baseline="central">X₂ ↔ x₂</text>
+
+      <rect x="44" y="176" width="126" height="46" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <text class="th" x="58" y="196" fill="#B5D4F4" dominant-baseline="central">因子 f₃</text>
+      <text class="ts" x="58" y="213" fill="#85B7EB" dominant-baseline="central">X₃ ↔ x₃</text>
+
+      <rect x="44" y="224" width="126" height="46" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <text class="th" x="58" y="244" fill="#9FE1CB" dominant-baseline="central">因子 f₄</text>
+      <text class="ts" x="58" y="261" fill="#5DCAA5" dominant-baseline="central">X₄ ↔ x₄</text>
+
+      <path d="M174 176 L224 176" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+      <rect x="230" y="80" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="251" y="80" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="272" y="80" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="293" y="80" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="314" y="80" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="335" y="80" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+
+      <rect x="230" y="104" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="251" y="104" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="272" y="104" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="293" y="104" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="314" y="104" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="335" y="104" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+
+      <rect x="230" y="128" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="251" y="128" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="272" y="128" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="293" y="128" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="314" y="128" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="335" y="128" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+
+      <rect x="230" y="152" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="251" y="152" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="272" y="152" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="293" y="152" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="314" y="152" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="335" y="152" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+
+      <rect x="230" y="176" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="251" y="176" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="272" y="176" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="293" y="176" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="314" y="176" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="335" y="176" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+
+      <rect x="230" y="200" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="251" y="200" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="272" y="200" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="293" y="200" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="314" y="200" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="335" y="200" width="19" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+
+      <rect x="230" y="224" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="251" y="224" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="272" y="224" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="293" y="224" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="314" y="224" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="335" y="224" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+
+      <rect x="230" y="248" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="251" y="248" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="272" y="248" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="293" y="248" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="314" y="248" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="335" y="248" width="19" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+
+      <path d="M360 176 L386 176" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar1)"/>
+
+      <rect x="392" y="80" width="38" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="392" y="104" width="38" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="392" y="128" width="38" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="392" y="152" width="38" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="392" y="176" width="38" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="392" y="200" width="38" height="22" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <rect x="392" y="224" width="38" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <rect x="392" y="248" width="38" height="22" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+
+      <text class="ts" x="444" y="118" fill="#888780" dominant-baseline="central">一个因子</text>
+      <text class="ts" x="444" y="136" fill="#888780" dominant-baseline="central">占两行</text>
+      <text class="ts" x="444" y="196" fill="#888780" dominant-baseline="central">u 一行，v 一行</text>
+
+      <path d="M300 280 L300 312" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <text class="ts" x="312" y="298" fill="#888780" dominant-baseline="central">累加</text>
+
+      <rect x="250" y="320" width="114" height="108" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <path d="M269 320 L269 428 M288 320 L288 428 M307 320 L307 428 M326 320 L326 428 M345 320 L345 428" fill="none" stroke="#5DCAA5" stroke-width="0.5" opacity="0.4"/>
+      <path d="M250 338 L364 338 M250 356 L364 356 M250 374 L364 374 M250 392 L364 392 M250 410 L364 410" fill="none" stroke="#5DCAA5" stroke-width="0.5" opacity="0.4"/>
+      <text class="th" x="307" y="446" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">H = JᵀJ (6 × 6)</text>
+
+      <rect x="400" y="320" width="36" height="108" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <path d="M400 338 L436 338 M400 356 L436 356 M400 374 L436 374 M400 392 L436 392 M400 410 L436 410" fill="none" stroke="#5DCAA5" stroke-width="0.5" opacity="0.4"/>
+      <text class="th" x="418" y="446" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">b = Jᵀr</text>
+
+      <text class="ts" x="480" y="336" fill="#888780" dominant-baseline="central">4 个因子 × 2 行</text>
+      <text class="ts" x="480" y="354" fill="#888780" dominant-baseline="central">= 8 个方程</text>
+      <text class="ts" x="480" y="384" fill="#888780" dominant-baseline="central">未知数 6 个</text>
+      <text class="ts" x="480" y="402" fill="#888780" dominant-baseline="central">8 &gt; 6 → 超定</text>
+    </svg>
+    <figcaption>一个因子写两行，所有因子累加成 H 和 b。颜色区分不同因子。</figcaption>
+  </figure>
+
+  <h3>台阶 5 · 数一数，为什么 3 个因子刚好卡线</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>因子数</th><th>方程数</th><th>未知数</th><th>情况</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>2</td><td>4</td><td>6</td><td>欠定，解不出</td></tr>
+        <tr><td><strong>3</strong></td><td><strong>6</strong></td><td><strong>6</strong></td><td><strong>恰好可解，但最多 4 组解（P3P）</strong></td></tr>
+        <tr><td>4</td><td>8</td><td>6</td><td>超定，最小二乘，唯一解</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    这正是「≥3 个点」的来源：<strong>3 个因子 × 2 行 = 6 = 6 个自由度</strong>。
+    多出来的因子不增加未知数，只增加约束——于是从「解方程」变成「投票」，鲁棒性就是这么来的。
+  </p>
+
+  <h3>台阶 6 · 回到那三行代码</h3>
+<pre><span class="key">result</span> = camera.project(P) - p      <span class="cmt"># 残差，2 维向量</span>
+H[0]   = Dpose                       <span class="cmt"># 雅可比，2×6，就是那两行</span>
+<span class="key">return</span> result                        <span class="cmt"># 这个 2 维向量 = 2 个标量方程</span></pre>
+  <p>
+    <code>camera.project(P) - p</code> 返回的是一个 <code>Vector2</code>。
+    GTSAM 内部就是把它当作 2 个标量方程，配上噪声模型，加进 $H$ 和 $b$。
+  </p>
+  <p>
+    如果这里返回的是 <code>double</code>（比如极几何里的 $x_2^{T}Ex_1$），那这个因子就只有 1 行——
+    <strong>因子的维数由残差的维数决定</strong>，这是 GTSAM 里 <code>dim()</code> 的含义。
+  </p>
+
+  <div class="callout">
+    <div class="label">一句话抓住</div>
+    <p>
+      <strong>一个因子 = 一次观测 = 一个残差块。</strong>
+      对 PnP 来说，一次观测是一个像素（2 维），所以一个因子往方程组里写 2 行；
+      而它比「方程」多出来的那部分，是<strong>噪声模型</strong>——它决定了这次观测在总和里占多大权重。
+    </p>
+  </div>
+  <p>
+    顺带说一句，这个「1 对 1 对应 → 1 个因子」的映射也是<strong>因子图</strong>这个名字的来源：
+    图里每条边就是一个因子，边连着它涉及的两个变量（位姿 $X$ 和 3D 点 $L$）。
+    所以 resectioning 是「只有一条边连到位姿」，BA 是「很多边同时连着位姿和点」——同一张图，只是固定了不同的节点。
+  </p>
+</section>
+
+<!-- ================================================================== -->
+<section id="s2">
+  <h2><span class="num">02</span>8-3 的投影方程与因子是什么关系</h2>
+  <p class="h2sub">
+    疑问：8-3 只写了 $\lambda\hat{x}=M\tilde{X}$，好像没提「观测值与预测值」这套理论。
+    其实它提到了，只是写成了「相等」。
+  </p>
+
+  <h3>直接回答：8-3 里其实已经有观测和预测了</h3>
+  <p>仔细看那个式子：</p>
+  <p>
+    $$\underbrace{\lambda_i\hat{\mathbf{x}}_i}_{\text{观测（已知）}}=\underbrace{M\tilde{X}_i}_{\text{预测（依赖未知参数）}}$$
+  </p>
+  <ul>
+    <li>左边 $\hat{\mathbf{x}}_i=K^{-1}\mathbf{x}_i$：<strong>观测</strong>。从图像上量出来的像素，是已知数。</li>
+    <li>右边 $M\tilde{X}_i$：<strong>预测</strong>。取决于未知的 $M$（即位姿），是「如果位姿是 $M$，这个 3D 点应该投到哪」。</li>
+  </ul>
+  <p>所以 8-3 不是「没提」，而是<strong>把观测和预测写成了「相等」</strong>。因子做的是同一件事，只是把等号改成减号：</p>
+  <p>
+    $$\text{8-3：}\;\text{预测}=\text{观测}\qquad\Longrightarrow\qquad\text{因子：}\;\mathbf{r}=\text{预测}-\text{观测}$$
+  </p>
+  <div class="callout amber">
+    <div class="label">核心</div>
+    <p><strong>等号，就是残差为零的那个特例。</strong>这就是两者的全部差别。</p>
+  </div>
+
+  <h3>台阶 1 · 消 λ 那一步，就是 <code>camera.project()</code></h3>
+  <p>8-3 里 λ 还挂在式子上，因子图里没有 λ。它是怎么消失的？</p>
+  <p>把 $\lambda\hat{\mathbf{x}}=M\tilde{X}$ 按三行展开（记 $M$ 的三行为 $\mathbf{m}_1^{T},\mathbf{m}_2^{T},\mathbf{m}_3^{T}$）：</p>
+  <p>
+    $$\begin{aligned}
+    \lambda\hat{u}&=\mathbf{m}_1^{T}\tilde{X}\\
+    \lambda\hat{v}&=\mathbf{m}_2^{T}\tilde{X}\\
+    \lambda\cdot 1&=\mathbf{m}_3^{T}\tilde{X}
+    \end{aligned}$$
+  </p>
+  <p><strong>第三行直接给出了 λ</strong>，因为归一化像点的第三个分量恒为 1。把它代回前两行：</p>
+  <p>
+    $$\hat{u}=\frac{\mathbf{m}_1^{T}\tilde{X}}{\mathbf{m}_3^{T}\tilde{X}},
+    \qquad
+    \hat{v}=\frac{\mathbf{m}_2^{T}\tilde{X}}{\mathbf{m}_3^{T}\tilde{X}}$$
+  </p>
+  <p>
+    右边这一坨，就是 $\pi(M,X)$——<strong>纯投影函数，不含任何未知的 λ</strong>。
+    再左乘 $K$ 变回像素单位，就是 GTSAM 的 <code>camera.project(P)</code>。
+  </p>
+  <div class="callout teal">
+    <div class="label">换个说法</div>
+    <p>
+      <code>project()</code> 内部做的事，正是「消掉 λ」。
+      它把「3 个方程 + 1 个未知 λ」压成「2 个干净的函数值」。
+    </p>
+  </div>
+
+  <h3>台阶 2 · 这和我讲的 DLT 是同一个式子</h3>
+  <p>回看 DLT 那两行：</p>
+  <p>$$\mathbf{m}_1^{T}\tilde{X}_i-\hat{u}_i\,\mathbf{m}_3^{T}\tilde{X}_i=0$$</p>
+  <p>两边除以 $\mathbf{m}_3^{T}\tilde{X}_i$：</p>
+  <p>
+    $$\frac{\mathbf{m}_1^{T}\tilde{X}_i}{\mathbf{m}_3^{T}\tilde{X}_i}-\hat{u}_i=0
+    \quad\Longleftrightarrow\quad \pi_u-\text{观测}_u=0$$
+  </p>
+  <p><strong>这就是残差 $r_u=0$。</strong>所以三者是一条链，不是三套理论：</p>
+  <div class="chain">8-3 的 λx̂ = M X̃
+      ↓ 除第三行
+   <b>π(M, X) − z = 0</b>        ← DLT 的方程（令其为零，解出 M）
+      ↓ 允许它不为零
+   <b>r = π(M, X) − z</b>        ← 因子（让它尽量小，优化出 θ）</div>
+  <p>
+    <strong>DLT 是「残差为零」的理想版，因子是「残差最小」的现实版。</strong>
+    前者要求 6 个点、能精确解；后者 3 个点就能起步，靠最小二乘消化噪声。
+  </p>
+
+  <h3>台阶 3 · 为什么因子正好是 2 维</h3>
+  <p>前面说「每对点给 2 个方程」时是直接给的结论，现在能补上推导：</p>
+  <p>
+    $$\lambda\hat{\mathbf{x}}=M\tilde{X}\quad\text{是 3 个标量方程，但带 1 个未知 }\lambda_i$$
+  </p>
+  <p>$$3-1=2\ \text{个净约束}$$</p>
+  <p>
+    消 λ 的过程，物理上就是<strong>扔掉「深度」这个我们并不关心的量，只保留「方向对不对」</strong>。
+    深度被消掉，所以每个因子只剩 2 维。这也解释了为什么残差向量是 <code>Vector2</code> 而不是 <code>Vector3</code>。
+  </p>
+
+  <h3>台阶 4 · 一个真实存在的差别：像素空间 vs 归一化空间</h3>
+  <p>这一处是工程上会踩到的，值得单独说。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>8-3 / DLT</th><th>因子图</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>残差在哪个空间</td>
+          <td>归一化空间 $\hat{\mathbf{x}}$（已乘 $K^{-1}$）</td>
+          <td><strong>像素空间</strong>（<code>project</code> 直接输出像素）</td>
+        </tr>
+        <tr>
+          <td>为什么</td>
+          <td>为了把 $K$ 消掉、便于线性化</td>
+          <td>因为噪声 $\sigma$ 是以像素为单位标定的</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>两者数学等价（差一个可逆线性变换 $K$），但度量不同。</strong></p>
+  <div class="callout amber">
+    <div class="label">实践提醒</div>
+    <p>
+      你的测量噪声是「±1 个像素」这种说法，那 $\Sigma$ 就必须在像素空间里定义。
+      如果在归一化空间算残差，$\sigma$ 得除以焦距 $f$，稍不注意就会把权重搞错。
+      GTSAM 选择在像素空间算，正是为了让
+      <code>noiseModel::Isotropic::Sigma(2, 1.0)</code> 里的 <code>1.0</code> 就是「1 像素」。
+    </p>
+  </div>
+
+  <h3>台阶 4a · $[\,R^{T}\mid -R^{T}\mathbf{t}\,]$ 从哪来：把「相机→世界」反过来</h3>
+  <p>
+    台阶 4b 的表格第一行直接写了 $\mathbf{X}_c=R^{T}\mathbf{X}_w-R^{T}\mathbf{t}$，
+    却没说它怎么来的。这恰恰是 GTSAM 里最容易绕晕的一处约定。这里从定义出发，一步步推出来。
+  </p>
+
+  <p><strong>① 先约定 $T$ 的方向：相机 → 世界</strong></p>
+  <p>
+    $$T=\begin{bmatrix}R & \mathbf{t}\\ \mathbf{0}^{T} & 1\end{bmatrix}$$
+  </p>
+  <p>它表达的是：把<strong>相机坐标系</strong>下的点变到<strong>世界坐标系</strong>。</p>
+  <p>
+    $$\mathbf{X}_w=R\mathbf{X}_c+\mathbf{t}$$
+  </p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>符号</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>$R$</td><td>相机坐标系 → 世界坐标系的<strong>旋转</strong></td></tr>
+        <tr><td>$\mathbf{t}$</td><td>相机光心在<strong>世界</strong>坐标系下的位置</td></tr>
+        <tr><td>$\mathbf{X}_c$</td><td>点在<strong>相机</strong>坐标系下的坐标</td></tr>
+        <tr><td>$\mathbf{X}_w$</td><td>点在<strong>世界</strong>坐标系下的坐标</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><strong>② 现在要从世界反推相机，就对上式求逆：</strong></p>
+  <p>
+    $$\mathbf{X}_c=R^{-1}(\mathbf{X}_w-\mathbf{t})$$
+  </p>
+  <p>
+    <strong>③ 旋转矩阵是正交矩阵，$R^{-1}=R^{T}$</strong>，于是：
+  </p>
+  <p>
+    $$\mathbf{X}_c=R^{T}(\mathbf{X}_w-\mathbf{t})$$
+  </p>
+  <p><strong>④ 展开：</strong></p>
+  <p>
+    $$\boxed{\;\mathbf{X}_c=R^{T}\mathbf{X}_w-R^{T}\mathbf{t}\;}$$
+  </p>
+  <p>这正是台阶 4b 表格第一行那个式子的来历。写成齐次矩阵，就是给 $T$ 求逆：</p>
+  <p>
+    $$\begin{bmatrix}\mathbf{X}_c\\ 1\end{bmatrix}=T^{-1}\begin{bmatrix}\mathbf{X}_w\\ 1\end{bmatrix},
+    \qquad
+    T^{-1}=\begin{bmatrix}R^{T} & -R^{T}\mathbf{t}\\ \mathbf{0}^{T} & 1\end{bmatrix}$$
+  </p>
+  <div class="callout teal">
+    <div class="label">关键：为什么是转置 + 负号</div>
+    <p>
+      因为 $T$ 存的是「相机→世界」，而投影要的是「世界→相机」，方向相反 → 必须取逆。
+      逆矩阵里旋转块变成 $R^{T}$（靠正交性），平移块变成 $-R^{T}\mathbf{t}$——
+      <strong>注意不是 $-\mathbf{t}$</strong>，因为要先把点转回相机系，再减平移。
+      这就是 $[\,R^{T}\mid -R^{T}\mathbf{t}\,]$ 里三个符号的来源。
+    </p>
+  </div>
+
+  <p><strong>⑤ 接上投影和内参，得到讲义里那个完整方程：</strong></p>
+  <p>把 $\mathbf{X}_c$ 代入 $\lambda\hat{\mathbf{x}}=\mathbf{X}_c$，再左乘 $K$ 变回像素：</p>
+  <p>
+    $$\lambda\begin{bmatrix}u\\ v\\ 1\end{bmatrix}
+    =K[\,R^{T}\mid -R^{T}\mathbf{t}\,]\begin{bmatrix}\mathbf{X}_w\\ 1\end{bmatrix}$$
+  </p>
+  <p>
+    取前两行除以第三行，就得到 $\mathbf{x}=\pi(T,\mathbf{X}_w)$；
+    方括号那一整块再含上 $K$，就是 $M$。这一行把「$T$ 的约定 → 逆变换 → 投影 → 内参」四件事串成了一个式子。
+  </p>
+  <div class="callout amber">
+    <div class="label">对照代码</div>
+    <p>
+      demo 01 的 <code>projectionMatrix()</code> 里那句
+      <code>T.inverse().matrix().topRows&lt;3&gt;()</code> 做的就是第 ④ 步；
+      再左乘 <code>calibration.K()</code> 就是第 ⑤ 步。
+      所以 <code>M_true = K · T⁻¹</code> 的前三行——不是凭空写的公式，而是这两步的直接结果。
+    </p>
+  </div>
+
+  <h3>台阶 4b · 为什么 $K^{-1}M$ 正好脱掉 $K$</h3>
+  <p>
+    在 demo 01 里有一行 <code>K^-1 * M_true</code>。它之所以能还原成
+    $[\,R^{T}\mid -R^{T}\mathbf{t}\,]$，是因为 $M$ 本来就是两次线性变换的串联：
+  </p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>式子</th><th>在哪发生</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>① 世界 → 相机</td><td>$\mathbf{X}_c=R^{T}\mathbf{X}_w-R^{T}\mathbf{t}$</td><td><code>T.inverse()</code></td></tr>
+        <tr><td>② 相机 → 归一化像点</td><td>$\lambda\hat{\mathbf{x}}=\mathbf{X}_c$</td><td>投影本身</td></tr>
+        <tr><td>③ 归一化 → 像素</td><td>$\mathbf{x}=K\hat{\mathbf{x}}$</td><td>内参</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    把②和③接起来，注意 $\lambda$ 是标量、可与 $K$ 交换位置：
+  </p>
+  <p>
+    $$\lambda\mathbf{x}=\lambda K\hat{\mathbf{x}}=K(\lambda\hat{\mathbf{x}})
+    =K[\,R^{T}\mid -R^{T}\mathbf{t}\,]\tilde{X}$$
+  </p>
+  <p>
+    右边整体就是 $M$——<strong>$K$ 出现在最左边，纯粹因为「像素 = 内参 × 归一化坐标」</strong>。
+    于是 $K^{-1}M=K^{-1}K[\,R^{T}\mid -R^{T}\mathbf{t}\,]=[\,R^{T}\mid -R^{T}\mathbf{t}\,]$。
+  </p>
+
+  <p><strong>逐元素验算（用 demo 01 的真值）</strong></p>
+  <p>
+    $$K=\begin{bmatrix}1&0&50\\0&1&50\\0&0&1\end{bmatrix},
+    \quad
+    K^{-1}=\begin{bmatrix}1&0&-50\\0&1&-50\\0&0&1\end{bmatrix},
+    \quad
+    M_{\text{true}}=\begin{bmatrix}1&0&-50&100\\0&-1&-50&100\\0&0&-1&2\end{bmatrix}$$
+  </p>
+  <p>
+    $K^{-1}$ 左乘的效果，就是「<strong>第 1、2 行各减去 50×第 3 行，第 3 行不动</strong>」：
+  </p>
+  <div class="chain">行1: (1, 0,-50,100) − 50·(0,0,-1,2) = <b>(1, 0, 0, 0)</b>
+行2: (0,-1,-50,100) − 50·(0,0,-1,2) = <b>(0,-1, 0, 0)</b>
+行3: (0, 0, -1,  2)                  = <b>(0, 0,-1, 2)</b></div>
+  <p>
+    $$K^{-1}M_{\text{true}}=\begin{bmatrix}1&0&0&0\\0&-1&0&0\\0&0&-1&2\end{bmatrix}
+    =[\,\mathrm{diag}(1,-1,-1)\mid(0,0,2)\,]=[\,R^{T}\mid -R^{T}\mathbf{t}\,]$$
+  </p>
+  <p><strong>减掉的那个 50，正是主点 $c_x=c_y=50$。</strong>所以 $K^{-1}$ 的几何意义是：去掉主点偏移和焦距缩放，把像素还原成针孔后面的归一化平面坐标。</p>
+
+  <div class="callout amber">
+    <div class="label">两个容易踩的细节</div>
+    <p>
+      <strong>① 第三行不受 $K$ 影响。</strong>$K$ 与 $K^{-1}$ 的第三行都是 $(0,0,1)$，
+      所以 $M$ 与 $M_{\text{norm}}$ 的第三行完全相同——「$\lambda$ 藏在第三行里」在两种空间都成立。
+    </p>
+    <p>
+      <strong>② 第四列也被 $K$ 改了，别直接拿它当 $\mathbf{t}$。</strong>
+      $M$ 的第四列是 $K(-R^{T}\mathbf{t})$ 而不是 $-R^{T}\mathbf{t}$；
+      本例真值 $\mathbf{t}=(0,0,2)$，但 $M$ 的第四列是 $(100,100,2)$——前两项被主点平移了。
+      要反解 $\mathbf{t}$ 必须先脱掉 $K$，或者用 $\mathbf{t}=-R\mathbf{b}/s$ 并记住 $\mathbf{b}$ 是含 $K$ 的那一列。
+    </p>
+  </div>
+  <p>
+    这也解释了两个 demo 为什么用不同的 $M$：
+    demo 01 在<strong>像素空间</strong>算残差，$M=K[R^{T}\mid -R^{T}\mathbf{t}]$；
+    demo 03 在第 67–68 行先把像素除以 $K$ 归一化，所以 DLT 解出的
+    $M=s[R^{T}\mid -R^{T}\mathbf{t}]$ 里不含 $K$。
+  </p>
+
+  <h3>台阶 5 · 第二个差别：$M$ 怎么参数化</h3>
+  <p>这个差别决定了「为什么 DLT 要 6 个点，PnP 只要 3 个」。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>8-3 / DLT</th><th>因子图</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>未知数</td>
+          <td>$M$ 的 12 个元素（减尺度 = 11）</td>
+          <td>位姿 $\theta\in SE(3)$，<strong>6 个</strong></td>
+        </tr>
+        <tr>
+          <td>约束</td>
+          <td>无（$M$ 是任意 3×4 矩阵）</td>
+          <td>自动满足 $R^{T}R=I$、$\det R=1$</td>
+        </tr>
+        <tr>
+          <td>代价</td>
+          <td>需要 11 个方程 → 6 个点</td>
+          <td>只需 6 个方程 → 3 个点</td>
+        </tr>
+        <tr>
+          <td>精度</td>
+          <td>有偏（代数误差）</td>
+          <td>无偏（几何误差）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    <strong>DLT 是把旋转约束「扔掉」换来的线性化</strong>，所以它要多花 3 个点来补偿。
+    因子图把参数直接放在 $SE(3)$ 流形上，旋转约束天然成立，所以 3 个点就够，
+    而且解出来的一定是合法旋转矩阵——不需要事后再做 SVD 投影回 $SO(3)$。
+  </p>
+  <p>
+    这也解释了 demo 03 里那个现象：DLT 单独用重投影 RMS 是 3.23 px，接上 LM 后降到 1.06 px。
+    <strong>差的不是「优化」本身，而是「参数化对不对」和「误差度量是不是几何的」。</strong>
+  </p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 190" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>从投影方程到因子残差的四步</title>
+      <style>
+        .th{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:14px;font-weight:500}
+        .ts{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:12px;font-weight:400}
+      </style>
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <rect x="40" y="56" width="128" height="56" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <text class="th" x="104" y="76" fill="#B5D4F4" text-anchor="middle" dominant-baseline="central">λ x̂ = M X̃</text>
+      <text class="ts" x="104" y="94" fill="#85B7EB" text-anchor="middle" dominant-baseline="central">8-3 的核心方程</text>
+
+      <path d="M172 84 L186 84" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+      <rect x="192" y="56" width="128" height="56" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <text class="th" x="256" y="76" fill="#B5D4F4" text-anchor="middle" dominant-baseline="central">两边除第三行</text>
+      <text class="ts" x="256" y="94" fill="#85B7EB" text-anchor="middle" dominant-baseline="central">λ 被消掉</text>
+
+      <path d="M324 84 L338 84" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+      <rect x="344" y="56" width="128" height="56" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <text class="th" x="408" y="76" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">π(M, X)</text>
+      <text class="ts" x="408" y="94" fill="#5DCAA5" text-anchor="middle" dominant-baseline="central">预测像素</text>
+
+      <path d="M476 84 L490 84" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+      <rect x="496" y="56" width="128" height="56" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <text class="th" x="560" y="76" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">r = π − z</text>
+      <text class="ts" x="560" y="94" fill="#5DCAA5" text-anchor="middle" dominant-baseline="central">2 维残差 → 因子</text>
+
+      <text class="ts" x="40" y="146" fill="#888780" dominant-baseline="central">8-3：M 是未知数 → 解方程，DLT 需 6 点</text>
+      <text class="ts" x="40" y="168" fill="#888780" dominant-baseline="central">因子：M 由 θ 参数化 → 算误差，3 点即可</text>
+    </svg>
+    <figcaption>同一个式子，两种用法。分叉点就在「除第三行」这一步。</figcaption>
+  </figure>
+
+  <div class="callout">
+    <div class="label">一句话总结</div>
+    <p>
+      <strong>8-3 和因子是同一个式子的两种用法。</strong>
+      8-3 把它当<strong>方程</strong>（令 $\pi-z=0$，解出 $M$）；
+      因子把它当<strong>残差</strong>（最小化 $\lVert\pi-z\rVert_\Sigma^{2}$，优化出 $\theta$）。
+      中间的桥梁是「除以第三行消掉 λ」这一步——它在 8-3 里是 DLT 的推导技巧，
+      在 GTSAM 里就是 <code>camera.project()</code> 这个函数本身。
+    </p>
+  </div>
+  <p>
+    所以 8-3 学的不是「另一套理论」，而是<strong>因子的前一半</strong>。
+    后一半（减观测、配噪声、累加成 $H$ 和 $b$）才是因子图多出来的东西。
+  </p>
+</section>
+
+<!-- ================================================================== -->
+<section id="s3">
+  <h2><span class="num">03</span>把三个概念放进一张表</h2>
+  <p class="h2sub">同一个投影几何，三种用法。看「未知数是谁、要求多严格」，就能分清它们。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>维度</th>
+          <th>8-3 投影方程</th>
+          <th>DLT（闭式解）</th>
+          <th>因子图（GTSAM）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>式子的写法</td>
+          <td>$\lambda\hat{x}=M\tilde{X}$</td>
+          <td>$\mathbf{m}_1^{T}\tilde{X}-\hat{u}\mathbf{m}_3^{T}\tilde{X}=0$</td>
+          <td>$\mathbf{r}=\pi(M,X)-z$</td>
+        </tr>
+        <tr>
+          <td>未知数</td>
+          <td>—（只是关系式）</td>
+          <td>$M$ 的 11 个自由数</td>
+          <td>$\theta\in SE(3)$，6 个</td>
+        </tr>
+        <tr>
+          <td>对残差的态度</td>
+          <td>要求严格相等</td>
+          <td>令其为零</td>
+          <td>令其尽量小</td>
+        </tr>
+        <tr>
+          <td>最少点数</td>
+          <td>—</td>
+          <td>6</td>
+          <td>3</td>
+        </tr>
+        <tr>
+          <td>输出</td>
+          <td>—</td>
+          <td>粗解（有偏）</td>
+          <td>精解（无偏）</td>
+        </tr>
+        <tr>
+          <td>在管线中的角色</td>
+          <td>几何定义</td>
+          <td>给初值</td>
+          <td>做精化 / BA</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    把这张表竖着读，就是一条工程流水线：
+    <strong>几何定义 → 闭式解给初值 → 迭代优化做精化</strong>。
+    三段用的是同一个投影关系，只是站在不同的位置看它。
+  </p>
+
+  <div class="chain">λx̂ = M X̃          <b>几何</b>：这个点应该投到哪
+    ↓ 除第三行消 λ
+π(M, X)            <b>预测</b>：给定位姿，算出像素
+    ↓ 减观测
+r = π − z          <b>误差</b>：差了多少
+    ↓ 配噪声 Σ
+因子                <b>权重</b>：这次观测有多可信
+    ↓ 累加
+H, b               <b>求解</b>：所有因子一起投票</div>
+
+  <p>
+    因子图之所以好用，不是因为它「更高级」，而是因为它把最后三步（误差、权重、累加）
+    做成了通用机制——你只需要写清楚第一步的几何，剩下的框架全包了。
+    这也是为什么 GTSAM 里 resectioning、triangulation、BA 能共用同一套代码：
+    <strong>几何不同，机制相同。</strong>
+  </p>
+</section>
+
+<!-- ================================================================== -->
+<section id="s4">
+  <h2><span class="num">04</span>最后一步：怎么真的解出相机位姿</h2>
+  <p class="h2sub">
+    前面三节都在讲「怎么把关系写出来」。这一节回答最后那一步：把 $R$ 和 $\mathbf{t}$ 这 6 个数真正算出来。
+  </p>
+
+  <h3>先把问题摆清楚</h3>
+  <p>
+    已知：一堆 3D-2D 对应 $(X_i, \mathbf{x}_i)$ 和内参 $K$。
+    要求：位姿 $\theta=(R,\mathbf{t})\in SE(3)$，<strong>6 个自由度</strong>。
+  </p>
+  <p>有两条路线到达同一个答案，它们在代码里分别对应 demo 03 和 demo 01：</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>路线 A · 拆 M</th><th>路线 B · 迭代</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>核心动作</td><td>解出 $M$，再拆成 $R,\mathbf{t}$</td><td>不要 $M$，直接调 $\theta$</td></tr>
+        <tr><td>数学工具</td><td>SVD + 行列式开方</td><td>$H\Delta\theta=-b$ 反复求解</td></tr>
+        <tr><td>一次完成吗</td><td>是（闭式）</td><td>否（迭代，需初值）</td></tr>
+        <tr><td>最少点数</td><td>6（DLT）</td><td>3（P3P）</td></tr>
+        <tr><td>精度</td><td>粗，有偏</td><td>精，无偏</td></tr>
+        <tr><td>对应代码</td><td><code>03_pnp_dlt_vs_gtsam.cpp</code></td><td><code>01_resectioning_basic.cpp</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>路线 A · 从 M 拆出位姿（DLT 的最后一公里）</h3>
+  <p>
+    SVD 求出的 3×4 矩阵 $M$ 带着一个未知尺度 $s$。回想上一节的结论：
+  </p>
+  <p>$$M=s\,[\,R^{T}\mid -R^{T}\mathbf{t}\,]$$</p>
+  <p>四步就能把它拆开：</p>
+
+  <p><strong>第 1 步 · 取出左上 3×3</strong></p>
+  <p>$$A = M_{\text{left3}} = sR^{T}$$</p>
+
+  <p><strong>第 2 步 · 用行列式定尺度</strong></p>
+  <p>
+    $$\det A = \det(sR^{T}) = s^{3}\det(R^{T}) = s^{3} \quad\Longrightarrow\quad s=\sqrt[3]{\det A}$$
+  </p>
+  <p>
+    如果 $\det A \lt 0$，说明整体符号反了，先把 $M$ 整体取负再算。
+    这里就是上一轮踩过的坑：$A/s$ 应该是 $R^{T}$（世界→相机），不是 $R$。
+  </p>
+
+  <p><strong>第 3 步 · 把带噪声的旋转拉回 $SO(3)$</strong></p>
+  <p>
+    直接算 $A/s$ 因为噪声不会严格正交。做一次 SVD 投影：
+    $$\frac{A}{s}=U\Sigma V^{T}\quad\Longrightarrow\quad R^{T}=UV^{T}$$
+    若 $\det(UV^{T})\lt 0$，把 $U$ 的最后一列取反。最后 GTSAM 要的是「相机→世界」，所以
+    $R=(R^{T})^{T}$。
+  </p>
+
+  <p><strong>第 4 步 · 从第四列反解平移</strong></p>
+  <p>
+    $$\mathbf{b}=M_{\text{col4}}=-sR^{T}\mathbf{t}\quad\Longrightarrow\quad \mathbf{t}=-R\,\frac{\mathbf{b}}{s}$$
+  </p>
+
+  <p>对应的就是 demo 03 里这几行：</p>
+<pre><span class="key">const</span> Matrix3d A = M.leftCols&lt;3&gt;();
+<span class="key">if</span> (A.determinant() &lt; 0) M = -M;
+<span class="key">const double</span> s = std::cbrt(A.determinant());
+
+<span class="key">const</span> Matrix3d RtRaw = M.leftCols&lt;3&gt;() / s;
+JacobiSVD&lt;Matrix3d&gt; svd(RtRaw, ComputeFullU | ComputeFullV);
+Matrix3d Rt = svd.matrixU() * svd.matrixV().transpose();
+<span class="key">if</span> (Rt.determinant() &lt; 0) { U.col(2) *= -1; Rt = U * V.transpose(); }
+
+<span class="key">const</span> Matrix3d R = Rt.transpose();          <span class="cmt">// 转回「相机→世界」</span>
+<span class="key">const</span> Vector3d t = -R * M.col(3) / s;        <span class="cmt">// t = -R*b/s</span></pre>
+
+  <div class="callout amber">
+    <div class="label">别忘了验证</div>
+    <p>
+      拆出来之后要检查<strong>正深度</strong>：$\lambda_i=\mathbf{m}_3^{T}\tilde{X}_i$ 必须全为正。
+      如果全负，说明 $M$ 整体符号取反了，取反后重新拆。
+      这和本质矩阵分解后要做 cheirality check 是同一个物理常识——点必须在相机前方。
+    </p>
+  </div>
+
+  <h3>路线 B · 从因子图迭代出位姿（LM）</h3>
+  <p>
+    这条路<strong>根本不求 M</strong>。它把位姿 $\theta$ 直接当优化变量，反复微调直到残差最小。
+  </p>
+
+  <p><strong>第 1 步 · 给初值</strong></p>
+  <p>
+    LM 是局部优化，必须先猜一个 $\theta_0$。这个初值通常来自路线 A（DLT/P3P），
+    或者像 demo 01 那样由讲义直接给出一个接近真值的猜测。
+  </p>
+
+  <p><strong>第 2 步 · 在当前位姿处线性化</strong></p>
+  <p>
+    残差 $\mathbf{r}(\theta)$ 是非线性的（因为 $R$ 里有 sin/cos），在 $\theta$ 附近一阶展开：
+    $$\mathbf{r}(\theta\oplus\Delta\theta)\approx\mathbf{r}(\theta)+J\Delta\theta$$
+    其中 $J=\partial\mathbf{r}/\partial\theta$ 是 $2N\times 6$ 矩阵——
+    就是因子里那个 <code>Dcamera.leftCols(6)</code>。
+  </p>
+
+  <p><strong>第 3 步 · 解一个小线性方程组</strong></p>
+  <p>
+    把上式代入最小二乘目标并令导数为零，得到<strong>正规方程</strong>：
+    $$\boxed{\,H\Delta\theta=-b\,},\qquad
+    H=\sum_i J_i^{T}\Sigma_i^{-1}J_i,\quad
+    b=\sum_i J_i^{T}\Sigma_i^{-1}\mathbf{r}_i$$
+    $H$ 只有 6×6，$b$ 只有 6×1——<strong>不管有多少个因子，这一步都很快</strong>。
+  </p>
+
+  <p><strong>第 4 步 · 在流形上更新</strong></p>
+  <p>
+    位姿不是普通的 6 维向量（$R$ 必须保持正交），所以不能做 $\theta\leftarrow\theta+\Delta\theta$，
+    要用李群更新：
+    $$\theta\leftarrow\theta\oplus\Delta\theta = \theta\cdot\exp(\Delta\xi)$$
+    GTSAM 内部用 <code>Pose3::retract()</code> / <code>Exp()</code> 处理这件事，你不用手写。
+  </p>
+
+  <p><strong>第 5 步 · 重复</strong></p>
+  <p>
+    回到第 2 步，直到 $\lVert\Delta\theta\rVert$ 足够小或总误差不再下降。
+    阻尼系数由 LM 自动调节：残差大时像梯度下降（稳），残差小时像高斯牛顿（快）。
+  </p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 380" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>从3D-2D对应到相机位姿的两条路线</title>
+      <style>
+        .th{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:14px;font-weight:500}
+        .ts{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:12px;font-weight:400}
+      </style>
+      <defs>
+        <marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <rect x="210" y="30" width="260" height="52" rx="8" fill="#2C2C2A" stroke="#B4B2A9" stroke-width="0.5"/>
+      <text class="th" x="340" y="50" fill="#D3D1C7" text-anchor="middle" dominant-baseline="central">3D-2D 对应</text>
+      <text class="ts" x="340" y="68" fill="#B4B2A9" text-anchor="middle" dominant-baseline="central">4~6 对 + 内参 K</text>
+
+      <path d="M340 84 L340 108" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar4)"/>
+
+      <rect x="210" y="112" width="260" height="64" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="0.5"/>
+      <text class="th" x="340" y="136" fill="#B5D4F4" text-anchor="middle" dominant-baseline="central">DLT 闭式解</text>
+      <text class="ts" x="340" y="157" fill="#85B7EB" text-anchor="middle" dominant-baseline="central">堆 D → SVD → M → 拆 R,t</text>
+
+      <path d="M340 178 L340 202" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar4)"/>
+      <text class="ts" x="348" y="190" fill="#888780" dominant-baseline="central">给初值</text>
+
+      <rect x="210" y="206" width="260" height="64" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="0.5"/>
+      <text class="th" x="340" y="230" fill="#9FE1CB" text-anchor="middle" dominant-baseline="central">LM 迭代精化</text>
+      <text class="ts" x="340" y="251" fill="#5DCAA5" text-anchor="middle" dominant-baseline="central">解 HΔθ = −b，θ ← θ⊕Δθ</text>
+
+      <path d="M340 272 L340 296" fill="none" stroke="#888780" stroke-width="1.5" marker-end="url(#ar4)"/>
+
+      <rect x="210" y="300" width="260" height="52" rx="8" fill="#2C2C2A" stroke="#B4B2A9" stroke-width="0.5"/>
+      <text class="th" x="340" y="320" fill="#D3D1C7" text-anchor="middle" dominant-baseline="central">位姿 (R, t)</text>
+      <text class="ts" x="340" y="338" fill="#B4B2A9" text-anchor="middle" dominant-baseline="central">6 个自由度</text>
+    </svg>
+    <figcaption>两条路线殊途同归。DLT 快而粗，负责给初值；LM 慢而准，负责把它磨到最优。</figcaption>
+  </figure>
+
+  <h3>为什么工程上一定要把两条路线串起来</h3>
+  <p>
+    DLT 的价值是<strong>一次性给出最近的猜测</strong>，不需要初值，但它的误差是「代数误差」——
+    最小化的是 $\mathbf{m}_1^{T}\tilde{X}-\hat{u}\mathbf{m}_3^{T}\tilde{X}$，不是真正的像素距离，
+    所以点到像素平面上会对不齐。
+  </p>
+  <p>
+    LM 的价值是<strong>最小化真正的重投影误差</strong>，但它是局部优化，初值差了就收敛到错误的地方。
+    两者正好互补。
+  </p>
+  <div class="callout teal">
+    <div class="label">实测（demo 03）</div>
+    <p>
+      DLT 单独用：重投影 RMS <strong>3.23 px</strong>；
+      把 DLT 结果当初值再跑 LM：<strong>1.06 px</strong>。
+      旋转和平移误差也同步下降。这就是「闭式 → 迭代」这条接力的全部收益。
+    </p>
+  </div>
+
+  <h3>怎么自己跑一遍，看清楚这个过程</h3>
+  <div class="chain">cd <b>sfm_resectioning</b>
+./bin/<b>03_pnp_dlt_vs_gtsam</b>.exe    <span style="color:#888780"># 看 DLT 和 DLT+LM 的误差对比</span>
+./bin/<b>01_resectioning_basic</b>.exe   <span style="color:#888780"># 看 LM 从错初值收敛到 t=(0,0,2)</span>
+./bin/<b>04_two_view_ba</b>.exe          <span style="color:#888780"># 看同一套机制管住位姿+点云</span></div>
+  <p>
+    在 demo 01 里，我新加了「第 6 步」，会打印三个位姿各自的 $M$：
+    初值 $t=(0,0,1)$ 时 $M$ 的第四列是 $(50,50,1)$，投 $P_1$ 得到 $(60,40)$；
+    优化后第四列变成 $(100,100,2)$，投出来正好是观测值 $(55,45)$。
+  </p>
+  <p>
+    <strong>这就是「求解」的全部可观测证据</strong>：优化器没有去动 $M$，它动的是 $\theta$；
+    $M$ 只是跟着 $\theta$ 一起变，直到残差归零。
+  </p>
+
+  <div class="callout">
+    <div class="label">一句话总结</div>
+    <p>
+      <strong>要求位姿，有两条路：</strong>
+      DLT 是<strong>先解出 M 再拆开</strong>（$s=\sqrt[3]{\det A}$、$R^{T}=A/s$、$\mathbf{t}=-R\mathbf{b}/s$）；
+      LM 是<strong>压根不要 M</strong>，把 $\theta$ 当变量，反复解 $H\Delta\theta=-b$ 把它磨到位。
+      工程上前者给初值、后者给精度，缺一不可。
+    </p>
+  </div>
+  <p>
+    再往后，demo 04 的 Bundle Adjustment 用的是<strong>完全相同的</strong> $H\Delta\theta=-b$，
+    只不过 $\theta$ 从「1 个位姿」变成「所有位姿 + 所有 3D 点」。
+    机制没变，只是变量多了——这也是因子图最省事的地方。
+  </p>
+</section>
+
+<footer>
+  <p>
+    整理自关于 PnP / 因子图 / 投影方程的讨论。配套代码在
+    <code>sfm_resectioning/</code>，含四个可运行的 demo（resectioning、噪声扫描、DLT vs LM、两视图 BA）。
+  </p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById('themeBtn');
+  var root = document.documentElement;
+  var modes = ['auto', 'light', 'dark'];
+  var labels = { auto: '跟随系统', light: '浅色', dark: '深色' };
+  var i = 0;
+  try {
+    var saved = localStorage.getItem('doc-theme');
+    if (saved && modes.indexOf(saved) >= 0) i = modes.indexOf(saved);
+  } catch (e) {}
+  function apply() {
+    root.setAttribute('data-theme', modes[i]);
+    btn.textContent = labels[modes[i]];
+    try { localStorage.setItem('doc-theme', modes[i]); } catch (e) {}
+  }
+  btn.addEventListener('click', function () {
+    i = (i + 1) % modes.length;
+    apply();
+  });
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GP 插值器 Λ 和 Ψ —— 通俗讲解</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] },
+  chtml: { scale: 1.05 }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --ink-soft:#4b5563;
+  --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --accent-soft:#eff6ff;
+  --green:#0f766e; --green-soft:#ecfdf5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased}
+.page{max-width:900px;margin:0 auto;padding:40px 22px 80px}
+.hero{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;border-radius:14px;
+  padding:30px 34px;margin-bottom:26px;box-shadow:0 8px 24px rgba(37,99,235,.18)}
+.hero h1{margin:0 0 8px;font-size:25px;font-weight:650;letter-spacing:.3px}
+.hero p{margin:0;opacity:.9;font-size:13.5px}
+.hero .tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+  border-radius:999px;padding:3px 11px;font-size:12px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:26px 30px;margin-bottom:22px;box-shadow:0 2px 10px rgba(16,24,40,.04)}
+.msg-head{display:flex;align-items:center;gap:12px;padding-bottom:16px;
+  margin-bottom:18px;border-bottom:1px solid var(--line)}
+.avatar{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-weight:700;font-size:14px;color:#fff;flex:none}
+.user-avatar{background:#64748b}.ai-avatar{background:var(--accent)}
+.who{font-weight:650;font-size:14.5px}
+.meta{font-size:12px;color:var(--muted);line-height:1.5}
+.quote-card{background:#f8fafc;border:1px solid var(--line);border-left:4px solid #94a3b8;
+  border-radius:8px;padding:18px 22px;margin-bottom:20px}
+.quote-label{font-size:11.5px;font-weight:700;letter-spacing:.6px;color:#64748b;
+  text-transform:uppercase;margin-bottom:12px}
+.quote-card h4{margin:16px 0 6px;font-size:14px;color:#334155}
+.quote-card h4:first-of-type{margin-top:4px}
+.quote-card p{margin:6px 0;font-size:14px;color:var(--ink-soft)}
+.quote-math{background:#fff;border:1px dashed #cbd5e1;border-radius:6px;
+  padding:8px 12px;margin:8px 0;font-size:14px;color:#0f172a;overflow-x:auto}
+.question{background:var(--green-soft);border:1px solid #a7f3d0;border-radius:8px;
+  padding:14px 18px;font-size:15px;font-weight:500;color:#065f46}
+h2{font-size:19px;margin:34px 0 14px;padding-left:12px;border-left:4px solid var(--accent);
+  color:#111827;line-height:1.5}
+h3{font-size:16.5px;margin:26px 0 10px;color:#1f2937}
+p{margin:12px 0;color:var(--ink-soft)}
+strong{color:#111827;font-weight:650}
+code{background:#eef2f7;border:1px solid #e2e8f0;border-radius:4px;padding:1px 5px;
+  font-family:"JetBrains Mono",Consolas,"Courier New",monospace;font-size:12.8px;color:#b91c1c}
+pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;
+  padding:16px 18px;overflow-x:auto;margin:16px 0;line-height:1.7}
+pre code{background:none;border:none;padding:0;color:#334155;font-size:12.8px}
+.math-block{background:#fbfcfe;border:1px solid var(--line);border-radius:8px;
+  padding:14px 10px;margin:18px 0;overflow-x:auto;text-align:center}
+blockquote{margin:18px 0;padding:12px 18px;background:#fffbeb;
+  border-left:4px solid #f59e0b;border-radius:6px;color:#78350f;font-size:14px}
+.table-wrap{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:13.8px}
+th,td{border:1px solid var(--line);padding:9px 13px;text-align:left;vertical-align:top}
+th{background:#f1f5f9;color:#1e293b;font-weight:650;white-space:nowrap}
+tbody tr:nth-child(even){background:#fafbfc}
+td code{font-size:12.3px}
+.widget-fig{margin:24px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.widget-title{background:#f8fafc;padding:9px 16px;font-size:12.5px;font-weight:600;
+  color:#475569;border-bottom:1px solid var(--line)}
+.widget-canvas{padding:16px 18px;background:#fff}
+.footer{text-align:center;color:#9ca3af;font-size:12px;margin-top:30px}
+@media(max-width:640px){.page{padding:18px 12px 50px}.msg{padding:18px 16px}.hero{padding:22px 20px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hero">
+    <h1>GP 插值器 Λ 和 Ψ —— 通俗讲解</h1>
+    <p>从「优化器只给离散点」出发，讲清预测 + 修正的直觉、公式推导、源码对应，以及它在整个 GPMP2 规划器中的位置。</p>
+    <div class="tags"><span class="tag">高斯过程</span><span class="tag">Λ / Ψ</span><span class="tag">条件期望</span><span class="tag">C++ / GTSAM</span><span class="tag">轨迹回放</span></div>
+  </div>
+  
+<section class="msg user-msg">
+  <div class="msg-head"><span class="avatar user-avatar">Q</span><div><div class="who">用户提问</div><div class="meta">引用讲义「第六步：GP 插值器」</div></div></div>
+  <div class="msg-body">
+    <div class="quote-card">
+      <div class="quote-label">引用的讲义原文</div>
+      <p>第六步：GP 插值器——Lambda 和 Psi</p>
+<h4>论文公式</h4>
+<p>GP 先验只在离散支撑点之间建立约束。如果想在两个支撑点之间的任意时刻 τ 查询状态，用条件期望：</p>
+<p>x(τ)=Λ(τ)⋅xi​+Ψ(τ)⋅xi+1​其中 Λ 和 Ψ 由高斯条件分布推出（已知两端状态时，中间时刻的条件期望）。</p>
+<h4>端点性质（最重要的验证）</h4>
+<p>这是 GP 插值器正确性的&quot;金标准&quot;：</p>
+<p>τ=0 时：Λ(0)=I, Ψ(0)=0 → x(0) = x_i（等于左端）</p>
+<p>τ=dt 时：Λ(dt)=0, Ψ(dt)=I → x(dt) = x_{i+1}（等于右端）</p>
+<h4>退化情况（最直觉的验证）</h4>
+<p>当两端速度都为 0 时，位置插值退化为三次 Hermite：</p>
+<div class="quote-math">q(u)=(3u2−2u3)(qi+1​−qi​)+qi​,u=τ/dt这是一条 S 形曲线，起止速度为 0，中间平滑过渡。</div>
+<p>添加到对话下载到本地对应代码</p>
+<p>GaussianProcessInterpolatorLinear.h 第 64-70 行（构造时预计算 Λ 和 Ψ）：</p>
+<pre><code class="language-cpp">GaussianProcessInterpolatorLinear(Qc_model, delta_t, tau) {
+  Qc_ = getQc(Qc_model);
+  Lambda_ = calcLambda(Qc_, delta_t_, tau_);  // 左端权重
+  Psi_ = calcPsi(Qc_, delta_t_, tau_);        // 右端权重
+}</code></pre>
+<p>查询时（第 94 行）只做一次矩阵乘：</p>
+<pre><code class="language-cpp">return Lambda_.block(0, 0, dof_, 2*dof_) * x1 + Psi_.block(0, 0, dof_, 2*dof_) * x2;</code></pre>
+<p>Λ 和 Ψ 的闭式在 GPutils.h 第 60-70 行，由高斯条件分布公式推出，涉及 Φ、Q、Q⁻¹ 的组合。</p>
+<p>验证：test3 验证了端点性质和中点值；test5 做了端到端验证——构建 20 个间隔的因子图，优化后轨迹与三次 Hermite 解析曲线误差 &lt; 1e-6。</p>
+    </div>
+    <div class="question">
+我不理解这段 ， 能否解释再通俗一代，代码和理论，以及至于整个规划器的作用</div>
+  </div>
+</section>
+
+<section class="msg assistant-msg"><div class="msg-head"><span class="avatar ai-avatar">AI</span><div><div class="who">WorkBuddy AI</div><div class="meta">通俗讲解 · 代码对应 · 规划器中的作用</div></div></div><div class="msg-body">
+<p>这段话确实压缩得太狠了。我换个角度讲——<strong>从「为什么需要它」开始</strong>。</p>
+<h2>问题的起点</h2>
+<p>优化器跑完，只给你 <strong>25 个数</strong>（N=24 个间隔，25 个支撑点）：</p>
+<pre><code>t=0.000  q = [-0.00, 0.00, 0.00, ...]
+t=0.167  q = [ 0.02, 0.01, -0.00, ...]
+t=0.333  q = [ 0.08, 0.06, -0.02, ...]
+...
+t=4.000  q = [ 0.52, 0.44, -0.26, ...]</code></pre>
+<p>但机械臂要连续地动。60fps 回放 4 秒需要 <strong>241 个点</strong>，1kHz 控制周期需要 <strong>4001 个点</strong>。</p>
+<p>中间那些点从哪来？</p>
+
+<figure class="widget-fig">
+  <div class="widget-title">优化器输出离散点回放需要连续轨迹</div>
+  <div class="widget-canvas"><svg style="max-width:100%;height:auto;display:block;margin:0 auto" viewBox="0 0 680 250" width="100%" role="img">
+  <title>From discrete optimization output to continuous trajectory</title>
+  <desc>Left shows 9 discrete support states, right shows a smooth continuous curve through them</desc>
+
+  <text x="340" y="24" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2937">优化器给离散点，回放要连续轨迹</text>
+
+  <!-- left: discrete -->
+  <line x1="50" y1="185" x2="300" y2="185" stroke="#6b7280" stroke-width="0.5"/>
+  <text x="175" y="205" text-anchor="middle" font-size="11" fill="#6b7280">时间 t</text>
+  <text x="175" y="222" text-anchor="middle" font-size="11" fill="#4b5563">优化输出：25 个支撑点</text>
+
+  <g fill="#10b981" stroke="#047857" stroke-width="0.5">
+    <circle cx="50"  cy="180" r="4"/>
+    <circle cx="80"  cy="143" r="4"/>
+    <circle cx="110" cy="118" r="4"/>
+    <circle cx="140" cy="111" r="4"/>
+    <circle cx="170" cy="120" r="4"/>
+    <circle cx="200" cy="139" r="4"/>
+    <circle cx="230" cy="158" r="4"/>
+    <circle cx="260" cy="171" r="4"/>
+    <circle cx="290" cy="180" r="4"/>
+  </g>
+  <text x="175" y="60" text-anchor="middle" font-size="11" fill="#0f766e">只知道这些点</text>
+
+  <!-- arrow -->
+  <line x1="312" y1="130" x2="366" y2="130" stroke="#7c3aed" stroke-width="1.5"
+        marker-end="url(#aw_w1)"/>
+  <defs>
+    <marker id="aw_w1" viewBox="0 0 10 10" refX="8" refY="5"
+      markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7c3aed"
+        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <text x="339" y="118" text-anchor="middle" font-size="10" fill="#6d28d9">GP 插值</text>
+  <text x="339" y="152" text-anchor="middle" font-size="10" fill="#6d28d9">Λ(τ), Ψ(τ)</text>
+
+  <!-- right: continuous -->
+  <line x1="390" y1="185" x2="640" y2="185" stroke="#6b7280" stroke-width="0.5"/>
+  <text x="515" y="205" text-anchor="middle" font-size="11" fill="#6b7280">时间 t</text>
+  <text x="515" y="222" text-anchor="middle" font-size="11" fill="#4b5563">回放：60fps 需 241 个点</text>
+
+  <path d="M 390 180 L 414 150 L 438 126 L 462 113 L 486 111 L 510 120
+           L 534 135 L 558 151 L 582 164 L 606 173 L 630 180"
+        fill="none" stroke="#10b981" stroke-width="2"/>
+  <text x="515" y="60" text-anchor="middle" font-size="11" fill="#0f766e">任意时刻都能查</text>
+
+  <!-- sample query -->
+  <line x1="462" y1="113" x2="462" y2="185" stroke="#d97706" stroke-width="1" stroke-dasharray="3,2"/>
+  <circle cx="462" cy="113" r="4" fill="#d97706"/>
+  <text x="462" y="100" text-anchor="middle" font-size="10" fill="#d97706">q(0.3)</text>
+</svg></div>
+</figure>
+
+<h2>为什么不能直接用线性插值</h2>
+<p>最省事的做法是把相邻两点连直线。问题是<strong>速度会跳</strong>：</p>
+<pre><code>区间 A 的斜率 = 0.3 rad/s
+区间 B 的斜率 = 0.05 rad/s     ← 到支撑点瞬间速度突变</code></pre>
+<p>机械臂真的这么走，每个支撑点都会&quot;顿&quot;一下。所以需要一条<strong>穿过所有支撑点、且速度连续</strong>的曲线。</p>
+<p>GP 的做法不是&quot;随便找条平滑曲线&quot;，而是<strong>按概率最可能的那条</strong>。这就引出 Λ 和 Ψ。</p>
+<h2>核心思想：先预测，再修正</h2>
+<p>假设你只知道左端状态 <code>x_i = [q_i; v_i]</code>（位置和速度）。要猜中间某时刻 τ 的状态，最自然的做法是<strong>匀速外推</strong>：</p>
+<div class="math-block">$$x_{\text{预测}}(\tau) = \Phi(\tau) \cdot x_i = \begin{bmatrix} q_i + \tau v_i \\ v_i \end{bmatrix}$$</div>
+<p>但如果左端速度很大、右端却是停着的，这个外推会<strong>冲过头</strong>。</p>
+<p>所以需要<strong>用右端的观测去修正</strong>。修正是卡尔曼滤波的标准形式：</p>
+<div class="math-block">$$x(\tau) = \underbrace{\Phi(\tau) x_i}_{\text{预测}} + \underbrace{K(\tau)}_{\text{增益}} \Big( \underbrace{x_{i+1}}_{\text{右端观测}} - \underbrace{\Phi(dt) x_i}_{\text{预测到右端}} \Big)$$</div>
+<p><code>K(τ)</code> 就是「修正力度」——右端观测和预测差多少，就按比例拉回来多少。</p>
+
+<figure class="widget-fig">
+  <div class="widget-title">预测加修正如何得到中间状态</div>
+  <div class="widget-canvas"><svg style="max-width:100%;height:auto;display:block;margin:0 auto" viewBox="0 0 680 380" width="100%" role="img">
+  <title>Predict then correct: how Lambda and Psi arise</title>
+  <desc>Left endpoint extrapolates with constant velocity, right endpoint observation pulls it back</desc>
+
+  <defs>
+    <marker id="ac_w3" viewBox="0 0 10 10" refX="8" refY="5"
+      markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#d97706"
+        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <text x="340" y="22" text-anchor="middle" font-size="14" font-weight="500" fill="#1f2937">中间状态 = 左端外推 + 右端修正</text>
+
+  <!-- axes -->
+  <line x1="100" y1="300" x2="620" y2="300" stroke="#6b7280" stroke-width="0.5"/>
+  <line x1="100" y1="300" x2="100" y2="70" stroke="#6b7280" stroke-width="0.5"/>
+  <text x="628" y="304" font-size="11" fill="#6b7280">τ</text>
+  <text x="96" y="66" text-anchor="end" font-size="11" fill="#6b7280">q</text>
+  <text x="100" y="318" text-anchor="middle" font-size="10" fill="#6b7280">0</text>
+  <text x="560" y="318" text-anchor="middle" font-size="10" fill="#6b7280">dt</text>
+
+  <!-- extrapolation line: from (100,300) to (560,135) -->
+  <line x1="100" y1="300" x2="560" y2="135" stroke="#7c3aed" stroke-width="1.5"
+        stroke-dasharray="6,4"/>
+  <text x="200" y="196" font-size="11" fill="#6d28d9">Φ(τ)·x_i 匀速外推</text>
+
+  <!-- actual hermite curve -->
+  <path d="M 100 300
+           Q 160 262, 215 236
+           Q 270 214, 330 204
+           Q 400 195, 470 192
+           Q 520 190, 560 190"
+        fill="none" stroke="#10b981" stroke-width="2.5"/>
+  <text x="330" y="248" font-size="11" fill="#0f766e">实际曲线</text>
+
+  <!-- endpoints -->
+  <circle cx="100" cy="300" r="5" fill="#10b981" stroke="#047857" stroke-width="0.5"/>
+  <text x="112" y="296" font-size="11" fill="#0f766e">左端 (q_i, v_i)</text>
+  <circle cx="560" cy="190" r="5" fill="#10b981" stroke="#047857" stroke-width="0.5"/>
+  <text x="548" y="178" text-anchor="end" font-size="11" fill="#0f766e">右端 x_(i+1)</text>
+
+  <!-- extrapolation endpoint -->
+  <circle cx="560" cy="135" r="5" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="548" y="128" text-anchor="end" font-size="11" fill="#6d28d9">外推到右端会冲过头</text>
+
+  <!-- correction at mid -->
+  <line x1="330" y1="135" x2="330" y2="204" stroke="#d97706" stroke-width="1.5"
+        marker-end="url(#ac_w3)"/>
+  <circle cx="330" cy="135" r="4" fill="#7c3aed"/>
+  <text x="342" y="170" font-size="11" fill="#d97706">修正量 K(τ)·(观测 − 预测)</text>
+
+  <!-- formula -->
+  <rect x="100" y="336" width="520" height="34" rx="8" fill="#312e81" stroke="#7c3aed" stroke-width="0.5"/>
+  <text x="360" y="358" text-anchor="middle" font-size="12" fill="#6d28d9" font-family="monospace">x(tau) = Phi(tau)*x_i + K(tau)*(x_{i+1} - Phi(dt)*x_i)</text>
+</svg></div>
+</figure>
+
+<h2>把 K(τ) 展开，Λ 和 Ψ 就掉出来了</h2>
+<p>GP 模型下，修正增益有闭式（这是高斯过程的条件协方差，不需要推导细节，认这个形式即可）：</p>
+<div class="math-block">$$K(\tau) = Q(\tau)\,\Phi(dt-\tau)^\top\,Q(dt)^{-1}$$</div>
+<p>把它代回上面的式子，把 <code>x_i</code> 和 <code>x_{i+1}</code> 分别归并：</p>
+<div class="math-block">$$x(\tau) = \underbrace{\Big[\Phi(\tau) - Q(\tau)\Phi(dt-\tau)^\top Q(dt)^{-1}\Phi(dt)\Big]}_{\Lambda(\tau)} x_i \;+\; \underbrace{\Big[Q(\tau)\Phi(dt-\tau)^\top Q(dt)^{-1}\Big]}_{\Psi(\tau)} x_{i+1}$$</div>
+<p><strong>这就是 Λ 和 Ψ 的全部来源</strong>——不是凭空定义的，是「预测+修正」按 <code>x_i</code>、<code>x_{i+1}</code> 归并的结果。</p>
+<p>对照代码（<code>GPutils.h:60-69</code>）：</p>
+<pre><code class="language-cpp">inline gtsam::Matrix calcLambda(const gtsam::Matrix&amp; Qc, double delta_t, const double tau) {
+  return calcPhi(Qc.rows(), tau)
+       - calcQ(Qc, tau) * calcPhi(Qc.rows(), delta_t - tau).transpose()
+         * calcQ_inv(Qc, delta_t) * calcPhi(Qc.rows(), delta_t);
+}
+//        ↑ 预测 Φ(τ)        ↑ 修正项，和上面的公式逐项对应
+
+inline gtsam::Matrix calcPsi(const gtsam::Matrix&amp; Qc, double delta_t, double tau) {
+  return calcQ(Qc, tau) * calcPhi(Qc.rows(), delta_t - tau).transpose()
+       * calcQ_inv(Qc, delta_t);
+}
+//        ↑ 就是 K(τ)</code></pre>
+<blockquote>这里 <code>calcQ_inv</code> 就是我们之前讨论的那个 <code>Q⁻¹</code> —— <strong>它是「用右端观测修正预测」的增益分母</strong>，不是给因子加权用的。</blockquote>
+<p><strong>为什么是 12×12 矩阵而不是标量</strong>：状态是 <code>[q; v]</code> 共 12 维，左端的位置和速度都会影响中间的位置和速度，所以是完整的线性映射。</p>
+<h2>端点性质为什么必然成立（不是数值巧合）</h2>
+<p>把 τ=0 和 τ=dt 代进上面的公式，能直接看出来：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>τ</th><th><code>Q(τ)</code></th><th>结果</th></tr></thead>
+<tbody>
+<tr><td><code>τ=0</code></td><td><code>Q(0)=0</code>（区间长度 0，没有噪声累积）</td><td><code>Ψ(0)=0</code>，<code>Λ(0)=Φ(0)-0=I</code> → <strong>x(0)=x_i</strong> ✓</td></tr>
+<tr><td><code>τ=dt</code></td><td><code>Q(dt)Φ(0)ᵀQ(dt)⁻¹ = Q(dt)Q(dt)⁻¹ = I</code></td><td><code>Ψ(dt)=I</code>，<code>Λ(dt)=Φ(dt)-I·Φ(dt)=0</code> → <strong>x(dt)=x_{i+1}</strong> ✓</td></tr>
+</tbody></table></div>
+<p>所以插值器在支撑点上<strong>严格等于</strong>优化结果，不会引入任何漂移。这也是为什么 <code>test3</code> 那几项能过到 1e-12。</p>
+<h2>代码里为什么「构造时预计算」</h2>
+<pre><code class="language-cpp">GaussianProcessInterpolatorLinear(Qc_model, delta_t, tau) {
+  Qc_     = getQc(Qc_model);
+  Lambda_ = calcLambda(Qc_, delta_t_, tau_);   // 只依赖 Qc, dt, τ
+  Psi_    = calcPsi(Qc_, delta_t_, tau_);      // 不依赖状态 x
+}</code></pre>
+<p><code>Λ</code> 和 <code>Ψ</code> <strong>只跟 Qc、dt、τ 有关，跟状态无关</strong>。所以一次构造、多次查询：</p>
+<pre><code class="language-cpp">// 查询时只剩一次矩阵乘（第 94 行）
+return Lambda_.block(0, 0, dof_, 2*dof_) * x1
+     + Psi_.block(0, 0, dof_, 2*dof_) * x2;</code></pre>
+<p>回放时每帧 <code>τ</code> 不同，所以每帧构造一个插值器——但构造只是几次 12×12 矩阵乘（<code>Q⁻¹</code> 用闭式 <code>12/-6/4</code>），比数值求逆便宜得多。</p>
+<h2>它在整个规划器里到底干什么</h2>
+<p>这是最关键的部分。<strong>插值器不参与优化，它只在优化之后被调用</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>阶段</th><th>用不用插值器</th><th>干什么</th></tr></thead>
+<tbody>
+<tr><td>① 因子图优化</td><td>❌ 不用</td><td>只优化 25 个支撑点，<code>GaussianProcessPriorLinear</code> 只管相邻两点</td></tr>
+<tr><td>② 回放</td><td>✅ <strong>每帧用</strong></td><td><code>Trajectory::poseAt(t)</code> → 算任意时刻的 q 写进 <code>qpos</code></td></tr>
+<tr><td>③ 避障（未来）</td><td>✅ <strong>区间中间采样</strong></td><td><code>ObstacleSDFFactorGP</code> 在 <code>τ = dt/(n+1), 2dt/(n+1)...</code> 处插值，检查中间会不会撞</td></tr>
+<tr><td>④ 验证</td><td>✅</td><td><code>test5</code> 用它证明 MAP 解 = 三次 Hermite</td></tr>
+</tbody></table></div>
+<p><strong>为什么优化阶段不用它</strong>：如果把区间内每个时刻都当变量，未知量会爆炸（25 点 → 2500 点）。GPMP2 的巧妙之处是<strong>只优化支撑点，中间用解析插值</strong>——插值结果由支撑点唯一确定，所以不损失最优性。</p>
+<p><strong>为什么避障需要它</strong>：只检查 25 个支撑点不够。假设 dt=0.167s，机械臂在这 167ms 里可能划过障碍物，两端点却都是安全的。所以要在区间内插值出 5 个点逐个检查——这就是 <code>obs_check_inter</code> 参数的作用。</p>
+<h2>一句话总结</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>概念</th><th>通俗解释</th></tr></thead>
+<tbody>
+<tr><td><code>Φ(τ)</code></td><td>只看左端，匀速往前推——「预测」</td></tr>
+<tr><td><code>Q(τ)</code></td><td>推了 τ 这么久，累积了多少不确定性</td></tr>
+<tr><td><code>K(τ)=Q(τ)Φ(dt-τ)ᵀQ(dt)⁻¹</code></td><td>右端观测的可信度，决定「修正多少」</td></tr>
+<tr><td><code>Λ(τ)</code></td><td>左端最终占的权重（预测减去被修正掉的部分）</td></tr>
+<tr><td><code>Ψ(τ)</code></td><td>右端最终占的权重（就是修正增益）</td></tr>
+<tr><td>端点性质</td><td>τ=0 时 Ψ=0、τ=dt 时 Λ=0，公式自动保证</td></tr>
+</tbody></table></div>
+<p>你之前看到的 <code>Λ(0)=I, Ψ(0)=0</code> 不是&quot;设计要求&quot;，而是 <code>Q(0)=0</code> 的<strong>数学必然</strong>。</p>
+</div></section>
+  <div class="footer">由对话记录转换生成 · 保留原始讲义引用、提问、推导过程与示意图</div>
+</div>
+</body>
+</html>

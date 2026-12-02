@@ -8,15 +8,14 @@
             "name": "(gdb) 启动",
             "type": "cppdbg",
             "request": "launch",
-           // "program": "输入程序名称，例如 ${workspaceFolder}/a.exe",
             "program": "${workspaceFolder}/bin/demo.exe",
             "args": ["--count=3"],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}",   //"${workspaceFolder}build/test.exe"
-            "environment": [],
+            "cwd": "${workspaceFolder}",
+            "environment": [{"name": "HOME", "value": "C:/Users/Administrator"}],
             "externalConsole": false,
             "MIMode": "gdb",
-           // "miDebuggerPath": "/path/to/gdb",
+            "miDebuggerPath": "D:\\2026\\robotcontrolAlgorithm\\cpp_tools\\mingw64\\bin\\gdb.exe",
             "setupCommands": [
                 {
                     "description": "为 gdb 启用整齐打印",
@@ -28,14 +27,41 @@
                     "text": "-gdb-set disassembly-flavor intel",
                     "ignoreFailures": true
                 },
-                {   "description": "Enable pretty-printing for gdb", 
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true 
-                },
-                 {
-                    "description": "启用STL容器可视化(显示string/map)",
-                    "text": "-enable-pretty-printing",
+                {
+                    "description": "强制UTF-8字符集(解决报错)",
+                    "text": "set charset UTF-8",
                     "ignoreFailures": false
+                },
+                {
+                    "description": "修复字符串显示",
+                    "text": "set print pretty on",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "加载 Eigen pretty-printer（可视化矩阵/向量数值）",
+                    "text": "python exec(open('D:/2026/robotcontrolAlgorithm/stl_learning/.vscode/load_eigen_pp.py').read())",
+                    "ignoreFailures": true
+                }
+            ]
+        },
+        {
+            "name": "Debug point_simulator (mujoco_test)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/test/mujoco_test/bin/point_simulator.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/test/mujoco_test/bin",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "D:\\2026\\robotcontrolAlgorithm\\cpp_tools\\mingw64\\bin\\gdb.exe",
+            "preLaunchTask": "build point_simulator (Debug)",
+            "setupCommands": [
+                {
+                    "description": "为 gdb 启用整齐打印",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
                 },
                 {
                     "description": "强制UTF-8字符集(解决报错)",
@@ -46,11 +72,49 @@
                     "description": "修复字符串显示",
                     "text": "set print pretty on",
                     "ignoreFailures": false
+                },
+                {
+                    "description": "加载 Eigen pretty-printer（可视化矩阵/向量数值）",
+                    "text": "python exec(open('D:/2026/robotcontrolAlgorithm/stl_learning/.vscode/load_eigen_pp.py').read())",
+                    "ignoreFailures": true
                 }
-                 ]
-            
+            ]
+        },
+        {
+            "name": "Debug pickin_pickout_test (headless, mujoco_test)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/test/mujoco_test/bin/pickin_pickout_test.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/test/mujoco_test/bin",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "miDebuggerPath": "D:\\2026\\robotcontrolAlgorithm\\cpp_tools\\mingw64\\bin\\gdb.exe",
+            "preLaunchTask": "build pickin_pickout_test (Debug)",
+            "setupCommands": [
+                {
+                    "description": "为 gdb 启用整齐打印",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                },
+                {
+                    "description": "强制UTF-8字符集(解决报错)",
+                    "text": "set charset UTF-8",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "修复字符串显示",
+                    "text": "set print pretty on",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "加载 Eigen pretty-printer（可视化矩阵/向量数值）",
+                    "text": "python exec(open('D:/2026/robotcontrolAlgorithm/stl_learning/.vscode/load_eigen_pp.py').read())",
+                    "ignoreFailures": true
+                }
+            ]
         }
-
     ]
 }
-

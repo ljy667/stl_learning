@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>triangulate() 与 SVD 零空间：台阶 7 的代码落地</title>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    svg: { fontCache: 'global' },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --panel: #ffffff;
+    --text: #1e1e1c;
+    --muted: #6b6a65;
+    --faint: #9a9890;
+    --line: #e2e0d9;
+    --blue: #185fa5;
+    --blue-bg: #eaf2fb;
+    --teal: #0f6e56;
+    --teal-bg: #e8f5f0;
+    --amber: #854f0b;
+    --amber-bg: #fdf3e2;
+    --red: #a32d2d;
+    --code-bg: #f0eee8;
+    --fig-bg: #101218;
+  }
+  html[data-theme="dark"] {
+    --bg: #14151a;
+    --panel: #1b1d24;
+    --text: #e8e7e2;
+    --muted: #a3a19a;
+    --faint: #7a7872;
+    --line: #2c2e36;
+    --blue: #85b7eb;
+    --blue-bg: #12212f;
+    --teal: #5dcaa5;
+    --teal-bg: #0f2420;
+    --amber: #fac775;
+    --amber-bg: #2a2113;
+    --red: #f09595;
+    --code-bg: #22242c;
+    --fig-bg: #0b0d11;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      --bg: #14151a;
+      --panel: #1b1d24;
+      --text: #e8e7e2;
+      --muted: #a3a19a;
+      --faint: #7a7872;
+      --line: #2c2e36;
+      --blue: #85b7eb;
+      --blue-bg: #12212f;
+      --teal: #5dcaa5;
+      --teal-bg: #0f2420;
+      --amber: #fac775;
+      --amber-bg: #2a2113;
+      --red: #f09595;
+      --code-bg: #22242c;
+      --fig-bg: #0b0d11;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+                 "PingFang SC", "Hiragino Sans GB", sans-serif;
+    font-size: 15px;
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 96px; }
+
+  header.hero {
+    padding: 64px 0 36px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .kicker {
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.4;
+    font-weight: 600;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  .lede { font-size: 15px; color: var(--muted); margin: 0; max-width: 680px; }
+  .meta {
+    margin-top: 20px;
+    font-size: 12.5px;
+    color: var(--faint);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .theme-btn {
+    position: absolute;
+    top: 64px; right: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: color .15s, border-color .15s;
+  }
+  .theme-btn:hover { color: var(--text); border-color: var(--faint); }
+
+  nav.toc {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 48px;
+  }
+  nav.toc .toc-title {
+    font-size: 12px;
+    letter-spacing: .12em;
+    color: var(--faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc li { margin: 5px 0; }
+  nav.toc a {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color .15s;
+  }
+  nav.toc a:hover { border-bottom-color: var(--blue); }
+  nav.toc .sub { color: var(--muted); font-size: 13.5px; }
+
+  section { margin-bottom: 68px; scroll-margin-top: 24px; }
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h2 .num {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .05em;
+  }
+  h2 + .h2sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 {
+    font-size: 16.5px;
+    font-weight: 600;
+    margin: 38px 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--blue);
+    line-height: 1.5;
+  }
+  h3.teal { border-left-color: var(--teal); }
+  h3.amber { border-left-color: var(--amber); }
+  p { margin: 0 0 14px; }
+  strong { font-weight: 600; }
+  em { font-style: normal; color: var(--blue); }
+
+  .callout {
+    background: var(--blue-bg);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 22px 0;
+  }
+  .callout.teal { background: var(--teal-bg); border-left-color: var(--teal); }
+  .callout.amber { background: var(--amber-bg); border-left-color: var(--amber); }
+  .callout .label {
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .callout.teal .label { color: var(--teal); }
+  .callout.amber .label { color: var(--amber); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .tbl-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  thead th {
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--muted);
+    border-bottom: 1.5px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--panel); }
+  td code, p code, li code {
+    background: var(--code-bg);
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12.5px;
+  }
+  .ok { color: var(--teal); font-weight: 600; }
+  .no { color: var(--faint); }
+  .mid { color: var(--amber); font-weight: 600; }
+
+  pre {
+    background: var(--fig-bg);
+    color: #d6d5d0;
+    border-radius: 10px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 18px 0;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  pre .cmt { color: #7f8a7a; }
+  pre .key { color: #85b7eb; }
+  pre .val { color: #fac775; }
+
+  figure.fig {
+    margin: 26px 0;
+    background: var(--fig-bg);
+    border-radius: 12px;
+    padding: 20px 18px 14px;
+    border: 1px solid var(--line);
+  }
+  figure.fig svg { display: block; width: 100%; height: auto; }
+  figcaption {
+    font-size: 12.5px;
+    color: #8f8d87;
+    text-align: center;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  ul, ol { margin: 0 0 16px; padding-left: 24px; }
+  li { margin: 6px 0; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 40px 0; }
+
+  .chain {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 13px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+    line-height: 2.1;
+    color: var(--muted);
+    margin: 20px 0;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .chain b { color: var(--text); font-weight: 600; }
+
+  .mathbox {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin: 18px 0;
+    overflow-x: auto;
+  }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .theme-btn, nav.toc { display: none; }
+    figure.fig { background: #fff; border: 1px solid #ddd; }
+    pre { background: #f5f5f5; color: #222; }
+    section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <button class="theme-btn" id="themeBtn">切换主题</button>
+  <div class="kicker">SfM 学习笔记 · 台阶 7 深挖</div>
+  <h1>triangulate() 与 SVD 零空间</h1>
+  <p class="lede">
+    <code>04_two_view_ba.cpp</code> 里的 <code>triangulate()</code> 是台阶 7 的代码落地。
+    它把讲义里「解两个深度」换成「解一个 4 维齐次点」，用 SVD 取零空间。
+    这份笔记逐行拆开这个函数，并用真实跑出来的数字解释：<strong>为什么 SVD 的最后一列就是三维点</strong>。
+  </p>
+  <div class="meta">
+    <span>主题：三角化 · 齐次坐标 · SVD 零空间</span>
+    <span>代码：src/04_two_view_ba.cpp（第 63–93 行）</span>
+    <span>数据：第 0 个点的实测 A 矩阵与奇异值</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="toc-title">目录</div>
+  <ol>
+    <li><a href="#s1">先立直觉：三角化是两条射线的交点</a>
+      <div class="sub">台阶 7 的几何图像 · λ₁、λ₂ 是射线长度</div>
+    </li>
+    <li><a href="#s2">讲义法 vs 代码法：同一个目标的两条路</a>
+      <div class="sub">3×2 最小二乘 ↔ 4×4 齐次 DLT</div>
+    </li>
+    <li><a href="#s3">逐行拆解 triangulate()</a>
+      <div class="sub">签名 · 投影矩阵 P · A 的四行 · SVD · 除以 W</div>
+    </li>
+    <li><a href="#s4">为什么 A 的每一行是 u·P₃ − P₁</a>
+      <div class="sub">第三行直接给出 λ，代入前两行就消掉深度</div>
+    </li>
+    <li><a href="#s5">核心：SVD 求零空间为什么能得三维点</a>
+      <div class="sub">六个台阶 · 奇异值条形图 · 加权平均推导 · V 四列落点</div>
+    </li>
+    <li><a href="#s6">实测验证：真值 vs 含噪声 vs 无噪声</a>
+      <div class="sub">σ₃ = 0.36 → 8 毫米；无噪声 σ₃ = 0 → 精确</div>
+    </li>
+    <li><a href="#s7">与台阶 7 的等价性，以及为什么代码选 DLT</a>
+      <div class="sub">T₁ = I 时两者给出同一个点 · 多视图零改动扩展</div>
+    </li>
+  </ol>
+</nav>
+
+<!-- ===================== S1 ===================== -->
+<section id="s1">
+  <h2><span class="num">01</span>先立直觉：三角化是两条射线的交点</h2>
+  <p class="h2sub">台阶 7 说的「把 $(R,T)$ 变成 3D 点」，几何上就是这件事。</p>
+
+  <p>台阶 7 的问题：<strong>已知两台相机的相对位姿和一对同名像点，求 3D 点</strong>。讲义的核心等式是</p>
+  <div class="mathbox">$$\lambda_2 \mathbf{x}_2 = R\,\lambda_1 \mathbf{x}_1 + T$$</div>
+  <p>两个深度 $\lambda_1,\lambda_2$ 是唯一未知，于是构造 $B=[\mathbf{x}_2,\,-R\mathbf{x}_1]$，解最小二乘 $\lambda=(B^TB)^{-1}B^TT$，最后 $\mathbf{X}=\lambda_1\mathbf{x}_1$。</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三角化的几何直觉：两条视线求交">
+      <defs>
+        <marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <path d="M100 330 L340 110" fill="none" stroke="#85B7EB" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <path d="M580 330 L340 110" fill="none" stroke="#85B7EB" stroke-width="1.5" marker-end="url(#ar1)"/>
+      <path d="M100 330 L580 330" fill="none" stroke="#5a5d64" stroke-width="0.5" stroke-dasharray="5 5"/>
+      <line x1="220" y1="168" x2="220" y2="272" stroke="#9a9890" stroke-width="0.5"/>
+      <line x1="460" y1="168" x2="460" y2="272" stroke="#9a9890" stroke-width="0.5"/>
+      <text x="220" y="160" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#9a9890">像平面 1</text>
+      <text x="460" y="160" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#9a9890">像平面 2</text>
+      <circle cx="100" cy="330" r="6" fill="#12212f" stroke="#85B7EB" stroke-width="1.5"/>
+      <circle cx="580" cy="330" r="6" fill="#12212f" stroke="#85B7EB" stroke-width="1.5"/>
+      <circle cx="220" cy="220" r="4" fill="#85B7EB"/>
+      <circle cx="460" cy="220" r="4" fill="#85B7EB"/>
+      <circle cx="340" cy="110" r="7" fill="#fac775" stroke="#fac775" stroke-width="1.5"/>
+      <text x="100" y="352" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">O₁</text>
+      <text x="580" y="352" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">O₂</text>
+      <text x="100" y="370" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#9a9890">相机 1 光心</text>
+      <text x="580" y="370" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#9a9890">相机 2 光心</text>
+      <text x="232" y="215" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">x₁</text>
+      <text x="430" y="215" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">x₂</text>
+      <text x="340" y="88" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#fac775">X · 3D 物点</text>
+      <text x="150" y="258" font-family="sans-serif" font-size="12" fill="#9a9890">λ₁</text>
+      <text x="520" y="258" font-family="sans-serif" font-size="12" fill="#9a9890">λ₂</text>
+      <text x="340" y="348" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#7a7872">基线 O₁O₂</text>
+      <text x="40" y="395" font-family="sans-serif" font-size="12" fill="#9a9890">两条射线在空中的交点 = 物点；λ₁、λ₂ 是沿射线要走多远</text>
+    </svg>
+    <figcaption>图 1 · 三角化的几何直觉</figcaption>
+  </figure>
+
+  <div class="callout teal">
+    <div class="label">一句话</div>
+    <p><code>triangulate()</code> 解决的始终是这件事。它和讲义的差别只在<strong>怎么算这个交点</strong>：讲义解两个深度，代码把 4 维齐次点整体当未知。</p>
+  </div>
+</section>
+
+<!-- ===================== S2 ===================== -->
+<section id="s2">
+  <h2><span class="num">02</span>讲义法 vs 代码法：同一个目标的两条路</h2>
+  <p class="h2sub">代码选了更通用的写法，所以看起来和台阶 7 的公式不太像。</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="讲义最小二乘法与代码齐次DLT的对照">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <text x="40" y="40" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">同一个目标：求两条射线的交点 X</text>
+      <rect x="40" y="60" width="270" height="34" rx="8" fill="#12212f" stroke="#378ADD" stroke-width="0.5"/>
+      <text x="175" y="77" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#85B7EB">台阶 7 · 讲义写法</text>
+      <rect x="370" y="60" width="270" height="34" rx="8" fill="#0f2420" stroke="#1D9E75" stroke-width="0.5"/>
+      <text x="505" y="77" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#5DCAA5">demo 04 · 齐次 DLT</text>
+
+      <rect x="40" y="110" width="270" height="56" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="55" y="130" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">① 假设 T₁ = I</text>
+      <text x="55" y="150" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">相机 1 系 = 世界系</text>
+      <path d="M175 166 L175 178" fill="none" stroke="#5a5d64" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <rect x="40" y="180" width="270" height="56" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="55" y="200" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">② X = λ₁ x₁</text>
+      <text x="55" y="220" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">物点 = 射线方向 × 深度</text>
+      <path d="M175 236 L175 248" fill="none" stroke="#5a5d64" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <rect x="40" y="250" width="270" height="56" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="55" y="270" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">③ Bλ = T，解 3×2 最小二乘</text>
+      <text x="55" y="290" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">λ = (BᵀB)⁻¹BᵀT</text>
+      <path d="M175 306 L175 318" fill="none" stroke="#5a5d64" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <rect x="40" y="320" width="270" height="56" rx="8" fill="#12212f" stroke="#378ADD" stroke-width="0.5"/>
+      <text x="55" y="340" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">④ 输出 X = λ₁ x₁</text>
+      <text x="55" y="360" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">直接拿到 3D 坐标</text>
+
+      <rect x="370" y="110" width="270" height="56" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="385" y="130" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">① 通用 P = K[Rᵀ | −Rᵀt]</text>
+      <text x="385" y="150" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">不假设 T₁，两台都写</text>
+      <path d="M505 166 L505 178" fill="none" stroke="#5a5d64" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <rect x="370" y="180" width="270" height="56" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="385" y="200" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">② u·P₃ − P₁ = 0（每相机 2 行）</text>
+      <text x="385" y="220" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">两台共 4 行</text>
+      <path d="M505 236 L505 248" fill="none" stroke="#5a5d64" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <rect x="370" y="250" width="270" height="56" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="385" y="270" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">③ A(4×4) X̃ = 0，SVD 求零空间</text>
+      <text x="385" y="290" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">取 V 的最后一列</text>
+      <path d="M505 306 L505 318" fill="none" stroke="#5a5d64" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <rect x="370" y="320" width="270" height="56" rx="8" fill="#0f2420" stroke="#1D9E75" stroke-width="0.5"/>
+      <text x="385" y="340" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">④ X = h₁:₃ / h₄</text>
+      <text x="385" y="360" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">齐次除以 W</text>
+      <text x="40" y="405" font-family="sans-serif" font-size="12" fill="#9a9890">讲义法只解 2 个深度；代码法把 4 维齐次点整体当未知，更通用但多一个自由度</text>
+    </svg>
+    <figcaption>图 2 · 同一个目标的两条路径</figcaption>
+  </figure>
+</section>
+
+<!-- ===================== S3 ===================== -->
+<section id="s3">
+  <h2><span class="num">03</span>逐行拆解 triangulate()</h2>
+  <p class="h2sub">源位置：<code>src/04_two_view_ba.cpp</code> 第 63–93 行。</p>
+
+<pre><code><span class="key">Point3</span> triangulate(<span class="key">const</span> Pose3&amp; T1, <span class="key">const</span> Pose3&amp; T2,
+                   <span class="key">const</span> Point2&amp; x1, <span class="key">const</span> Point2&amp; x2,
+                   <span class="key">const</span> Cal3_S2&amp; K) {
+  <span class="key">const</span> Eigen::Matrix3d KR = K.K();
+
+  <span class="cmt">// 【坐标系约定】GTSAM 的 Pose3 是「相机 -&gt; 世界」，投影用逆变换：</span>
+  <span class="cmt">//     相机坐标 = R^T (Xw - t)   =&gt;   P = K [R^T | -R^T t]</span>
+  <span class="key">const</span> Eigen::Matrix3d Rt1 = T1.rotation().matrix().transpose();
+  <span class="key">const</span> Eigen::Matrix3d Rt2 = T2.rotation().matrix().transpose();
+
+  Eigen::Matrix&lt;<span class="key">double</span>, 3, 4&gt; P1, P2;
+  P1.leftCols&lt;3&gt;() = KR * Rt1;
+  P1.col(3) = -KR * Rt1 * T1.translation();
+  P2.leftCols&lt;3&gt;() = KR * Rt2;
+  P2.col(3) = -KR * Rt2 * T2.translation();
+
+  Eigen::Matrix4d A;
+  A.row(0) = x1.x() * P1.row(2) - P1.row(0);
+  A.row(1) = x1.y() * P1.row(2) - P1.row(1);
+  A.row(2) = x2.x() * P2.row(2) - P2.row(0);
+  A.row(3) = x2.y() * P2.row(2) - P2.row(1);
+
+  Eigen::JacobiSVD&lt;Eigen::Matrix4d&gt; svd(A, Eigen::ComputeFullV);
+  <span class="key">const</span> Eigen::Vector4d h = svd.matrixV().col(3);  <span class="cmt">// 齐次 (X,Y,Z,W)</span>
+
+  <span class="key">return</span> Point3(h.head&lt;3&gt;() / h(3));
+}</code></pre>
+
+  <h3>① 签名：5 个参数的角色</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>参数</th><th>对应台阶 7 里的什么</th></tr></thead>
+      <tbody>
+        <tr><td><code>T1, T2</code></td><td>两台相机的位姿（讲义假设 $T_1=I$，这里两台都传进来，更通用）</td></tr>
+        <tr><td><code>x1, x2</code></td><td>那对同名像点 $\mathbf{x}_1,\mathbf{x}_2$（像素坐标）</td></tr>
+        <tr><td><code>K</code></td><td>内参，用来把像素还原成方向</td></tr>
+        <tr><td>返回 <code>Point3</code></td><td>求出的 3D 点 $\mathbf{X}$</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>函数<strong>不假设 <code>T1 = I</code></strong>——虽然本例里 <code>pose1Truth</code> 恰好是单位位姿。这点和讲义不同。</p>
+
+  <h3>② 第 66–81 行：拼投影矩阵 P（坐标系约定的坑）</h3>
+  <p><code>KR</code> 就是内参 $K$。<code>Rt1</code> 的 <code>.transpose()</code> 是关键一步：GTSAM 的 <code>Pose3</code> 存的是<strong>相机→世界</strong>（$\mathbf{X}_w=R\mathbf{X}_c+\mathbf{t}$），而投影要的是反方向：</p>
+  <div class="mathbox">$$\mathbf{X}_c = R^{T}(\mathbf{X}_w-\mathbf{t}) = R^{T}\mathbf{X}_w - R^{T}\mathbf{t}
+\quad\Longrightarrow\quad P = K\,[\,R^{T}\mid -R^{T}\mathbf{t}\,]$$</div>
+  <p>代码的四行正好一一对应：<code>P1.leftCols&lt;3&gt;() = KR*Rt1</code> 是前三列 $KR^T$；<code>P1.col(3) = -KR*Rt1*T1.translation()</code> 是第四列 $-KR^T\mathbf{t}$。</p>
+  <div class="callout amber">
+    <div class="label">踩过的坑</div>
+    <p>这就是台阶 4a 推过的 $M=K(T^{-1})_{\text{top3}}$，只是这里改名 <code>P</code>。之前 demo 03 的 DLT 翻车就翻在这里——写成教科书常见的 $K[R|t]$ 会差出 3.7 米。这份代码写对了。</p>
+  </div>
+
+  <h3>③ 第 83–87 行：4 行方程的来历（最核心）</h3>
+  <pre><code>A.row(0) = x1.x() * P1.row(2) - P1.row(0);
+A.row(1) = x1.y() * P1.row(2) - P1.row(1);
+A.row(2) = x2.x() * P2.row(2) - P2.row(0);
+A.row(3) = x2.y() * P2.row(2) - P2.row(1);</code></pre>
+  <p>下一节专门推导。这里先记住结论：<strong>每台相机贡献 2 行，两台共 4 行，拼成 $4\times4$ 的 <code>A</code></strong>。</p>
+
+  <h3>④ 第 89–92 行：SVD 求零空间</h3>
+  <p><code>svd.matrixV().col(3)</code> 取 $V$ 的最后一列（对应最小奇异值），<code>h.head&lt;3&gt;()/h(3)</code> 把齐次坐标除以 $W$。第 5 节详细解释为什么。</p>
+
+  <div class="callout">
+    <div class="label">调试提示</div>
+    <p>源码第 74–75 行那两句 <code>std::cout &lt;&lt; "rt1 = ..."</code> 是打印 $R^T$ 的调试输出，正式用可以删掉。</p>
+  </div>
+</section>
+
+<!-- ===================== S4 ===================== -->
+<section id="s4">
+  <h2><span class="num">04</span>为什么 A 的每一行是 u·P₃ − P₁</h2>
+  <p class="h2sub">这一步就是台阶 7 里「消 λ」的动作，只是换了手法。</p>
+
+  <p>从投影方程出发，记 $\tilde{\mathbf{x}}=(u,v,1)^T$，$\tilde{\mathbf{X}}=(X,Y,Z,1)^T$：</p>
+  <div class="mathbox">$$\lambda\begin{bmatrix}u\\v\\1\end{bmatrix}=P\tilde{\mathbf{X}}
+\;\Longrightarrow\;
+\begin{aligned}
+\lambda u &= P.\text{row}(0)\cdot\tilde{\mathbf{X}}\\
+\lambda v &= P.\text{row}(1)\cdot\tilde{\mathbf{X}}\\
+\lambda   &= P.\text{row}(2)\cdot\tilde{\mathbf{X}}
+\end{aligned}$$</div>
+  <p><strong>第三行直接给出了 $\lambda$</strong>（因为齐次坐标第三位恒为 1）。把它代回前两行，深度就消掉了：</p>
+  <div class="mathbox">$$\bigl(u\,P.\text{row}(2)-P.\text{row}(0)\bigr)\tilde{\mathbf{X}}=0,\qquad
+\bigl(v\,P.\text{row}(2)-P.\text{row}(1)\bigr)\tilde{\mathbf{X}}=0$$</div>
+  <p>这两行就是 <code>A.row(0)</code> 和 <code>A.row(1)</code>。两台相机各贡献 2 行。</p>
+
+  <div class="callout teal">
+    <div class="label">关键洞察</div>
+    <p>这正是台阶 7 里「消 $\lambda$」的那一步。讲义用「叉乘 $T$ 消平移 + 法向量垂直极平面消 $\lambda$」，这里用「第三行读出 $\lambda$ 再代入前两行」。手法不同，目的一样——<strong>把未知深度赶出方程，只留下「方向对不对」的约束</strong>。</p>
+  </div>
+</section>
+
+<!-- ===================== S5 ===================== -->
+<section id="s5">
+  <h2><span class="num">05</span>核心：SVD 求零空间为什么能得三维点</h2>
+  <p class="h2sub">六个台阶，从「方程为什么是 4 维」走到「为什么取最后一列」。</p>
+
+  <h3>台阶 1：先看清方程长什么样</h3>
+  <p><code>A</code> 是 <strong>4×4 矩阵</strong>，解 <code>x</code> 是 <strong>4 维向量</strong> $\tilde{\mathbf{X}}=(X,Y,Z,W)^T$：</p>
+  <div class="mathbox">$$A\tilde{\mathbf{X}} = \mathbf{0}$$</div>
+  <p>为什么是 4 维？因为 $u\,P_3-P_1$ 作用在<strong>齐次点</strong>上才是线性的。如果只用 $(X,Y,Z)$，方程里会混进常数项（$P$ 的第四列），变成非齐次方程组。引入 $W$ 是为了把整个问题变成<strong>过原点的线性方程</strong>。</p>
+
+  <h3>台阶 2：解为什么是一个方向</h3>
+  <p>齐次坐标的基本性质：$(X,Y,Z,W)$ 和 $2(X,Y,Z,W)$ 表示<strong>同一个 3D 点</strong>。所以 $A\tilde{\mathbf{X}}=0$ 的解天然带一个尺度自由度——它不是空间里的一个点，而是<strong>一条穿过原点的射线（一个方向）</strong>。</p>
+  <div class="callout">
+    <div class="label">问题转化</div>
+    <p>找 3D 点 $\;\Longleftrightarrow\;$ 找 $A$ 的<strong>零空间</strong>里的那个方向。无噪声时 $A$ 的秩是 3，零空间恰好 1 维，那就是真值。有噪声时 $A$ 满秩，退而求其次：<strong>找让 $\|A\mathbf{x}\|$ 最小的单位向量</strong>。</p>
+  </div>
+
+  <h3>台阶 3：SVD 给了什么</h3>
+  <p>SVD 把矩阵拆成三块：$A = U\Sigma V^T$。实测第 0 个点的结果：</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>符号</th><th>是什么</th><th>实测值</th></tr></thead>
+      <tbody>
+        <tr><td>$V$ 的列 $v_0\ldots v_3$</td><td>输入空间的 4 个<strong>正交单位向量</strong></td><td>四个候选方向</td></tr>
+        <tr><td>$\Sigma$ 的对角 $\sigma_i$</td><td>每个方向被 $A$ <strong>拉伸的倍数</strong>，降序</td><td>974.5, 861.0, 380.6, <strong>0.36</strong></td></tr>
+        <tr><td>$U$ 的列 $u_i$</td><td>输出空间的正交单位向量</td><td>拉伸后落的方向</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mathbox">$$\boxed{A\,\mathbf{v}_i = \sigma_i\,\mathbf{u}_i}$$</div>
+  <p>程序逐列验算过，$\|A\mathbf{v}_i-\sigma_i\mathbf{u}_i\|=0$ 精确成立。<strong>把 $v_i$ 送进 $A$，出来的向量长度恰好是 $\sigma_i$。</strong></p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SVD的几何：单位球被A压成椭球">
+      <defs>
+        <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+      <text x="40" y="34" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">SVD 的几何：A 把单位球压成椭球</text>
+      <text x="40" y="54" font-family="sans-serif" font-size="12" fill="#9a9890">四维画不出来，用二维类比：每个方向被拉伸的倍数就是奇异值</text>
+      <circle cx="155" cy="190" r="88" fill="#12212f" stroke="#85B7EB" stroke-width="1"/>
+      <line x1="155" y1="190" x2="243" y2="190" stroke="#378ADD" stroke-width="2" marker-end="url(#ar3)"/>
+      <line x1="155" y1="190" x2="155" y2="102" stroke="#1D9E75" stroke-width="2" marker-end="url(#ar3)"/>
+      <text x="247" y="190" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#378ADD">v₀</text>
+      <text x="155" y="94" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#1D9E75">v₃</text>
+      <text x="155" y="300" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#9a9890">输入：单位球（所有单位向量）</text>
+      <path d="M270 190 L410 190" fill="none" stroke="#5a5d64" stroke-width="1.5" marker-end="url(#ar3)"/>
+      <text x="340" y="178" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">乘 A</text>
+      <ellipse cx="540" cy="190" rx="105" ry="14" fill="#0f2420" stroke="#1D9E75" stroke-width="1"/>
+      <line x1="540" y1="190" x2="645" y2="190" stroke="#378ADD" stroke-width="2" marker-end="url(#ar3)"/>
+      <line x1="540" y1="190" x2="540" y2="176" stroke="#1D9E75" stroke-width="2" marker-end="url(#ar3)"/>
+      <text x="597" y="178" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#378ADD">974×u₀</text>
+      <text x="540" y="168" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#1D9E75">0.36×u₃</text>
+      <text x="540" y="300" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#9a9890">输出：椭球（被拉伸后的向量）</text>
+      <text x="40" y="330" font-family="sans-serif" font-size="14" font-weight="600" fill="#5DCAA5">v₃ 方向几乎不拉伸 → A·v₃ ≈ 0 → v₃ 就是零空间方向</text>
+    </svg>
+    <figcaption>图 3 · SVD 的几何意义</figcaption>
+  </figure>
+
+  <h3>台阶 4：为什么最小的那一列就是解（关键推导）</h3>
+  <p>先看实测的四个奇异值——前三个都是几百量级，最后一个只有 0.36：</p>
+  <figure class="fig">
+    <svg viewBox="0 0 680 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四个奇异值的量级差异">
+      <text x="40" y="38" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">实测：四个奇异值差了约 2700 倍</text>
+      <text x="40" y="58" font-family="sans-serif" font-size="12" fill="#9a9890">条长 = 该方向被 A 拉伸的倍数（A·vᵢ = σᵢ·uᵢ）</text>
+      <text x="40" y="95" font-family="sans-serif" font-size="12" fill="#9a9890">σ₀ = 974.5</text>
+      <rect x="130" y="82" width="400" height="20" rx="3" fill="#378ADD"/>
+      <text x="40" y="135" font-family="sans-serif" font-size="12" fill="#9a9890">σ₁ = 861.0</text>
+      <rect x="130" y="122" width="353" height="20" rx="3" fill="#378ADD"/>
+      <text x="40" y="175" font-family="sans-serif" font-size="12" fill="#9a9890">σ₂ = 380.6</text>
+      <rect x="130" y="162" width="156" height="20" rx="3" fill="#378ADD"/>
+      <text x="40" y="215" font-family="sans-serif" font-size="12" fill="#fac775">σ₃ = 0.36</text>
+      <rect x="130" y="202" width="3" height="20" rx="1" fill="#1D9E75"/>
+      <line x1="134" y1="212" x2="200" y2="212" stroke="#1D9E75" stroke-width="0.5" stroke-dasharray="4 3"/>
+      <text x="210" y="216" font-family="sans-serif" font-size="12" fill="#5DCAA5">← 几乎不拉伸：A·v₃ ≈ 0</text>
+      <line x1="40" y1="248" x2="640" y2="248" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="40" y="278" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">前三个方向</text>
+      <text x="40" y="298" font-family="sans-serif" font-size="12" fill="#9a9890">A·v 很大 → 不满足方程 → 除以 W 后是乱点</text>
+      <text x="40" y="326" font-family="sans-serif" font-size="14" font-weight="600" fill="#5DCAA5">最后一个方向 v₃</text>
+      <text x="40" y="346" font-family="sans-serif" font-size="12" fill="#9a9890">A·v₃ 最小 → 最接近零空间 → 除以 W 后就是三维点</text>
+    </svg>
+    <figcaption>图 4 · 实测奇异值（demo 04 第 0 个点）</figcaption>
+  </figure>
+
+  <p>现在来推。任何单位向量都能写成 $V$ 列的组合：$\mathbf{x}=\sum a_i\mathbf{v}_i$，且 $\sum a_i^2=1$。代入核心恒等式：</p>
+  <div class="mathbox">$$A\mathbf{x} = \sum_i a_i\,\sigma_i\,\mathbf{u}_i$$</div>
+  <p>因为 $u_i$ <strong>互相正交</strong>，平方范数可以直接相加（毕达哥拉斯）：</p>
+  <div class="mathbox">$$\|A\mathbf{x}\|^2 = \sum_i a_i^2\,\sigma_i^2$$</div>
+  <p>这是一个<strong>加权平均</strong>——权重是 $a_i^2$，被平均的是 $\sigma_i^2$。想让它最小？把所有权重都压到<strong>最小的那个 $\sigma$</strong> 上：</p>
+  <div class="mathbox">$$a_3=1,\;\text{其余}=0\quad\Longrightarrow\quad \mathbf{x}=\mathbf{v}_3$$</div>
+  <div class="callout teal">
+    <div class="label">这就是答案</div>
+    <p><code>svd.matrixV().col(3)</code> 不是 magic，而是「在所有单位向量里挑出被 $A$ 拉伸最少的那个」。实测 $\sigma_3=0.36$，比另外三个小 2～3 个数量级，所以 $A\mathbf{v}_3\approx 0$。</p>
+  </div>
+
+  <h3>台阶 5：为什么最后要除以 W</h3>
+  <p>SVD 返回的 $v_3$ 是<strong>单位向量</strong>，长度强制为 1：</p>
+  <div class="mathbox">$$\mathbf{v}_3 = (0.104,\;0.146,\;0.973,\;0.147)$$</div>
+  <p>但齐次坐标允许整体缩放，除以最后一个分量 $W=0.147$：</p>
+  <div class="mathbox">$$\frac{(0.104,\;0.146,\;0.973,\;0.147)}{0.147} = (0.705,\;0.993,\;6.606)$$</div>
+  <p>这才是标准形式 $(X,Y,Z,1)^T$，也就是 <code>h.head&lt;3&gt;() / h(3)</code>。真值是 $(0.702,0.996,6.613)$，<strong>误差 8 毫米</strong>。</p>
+
+  <h3>台阶 6：V 的四列落点对比（最硬的证据）</h3>
+  <figure class="fig">
+    <svg viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="V的四个候选列除以W后的落点">
+      <text x="40" y="36" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">把 V 的每一列当成 (X,Y,Z,W)，除以 W 看落点</text>
+      <rect x="40" y="56" width="600" height="46" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="55" y="73" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">真值</text>
+      <text x="55" y="91" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">X_true = (0.702, 0.996, 6.613)</text>
+      <rect x="40" y="114" width="600" height="46" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="55" y="131" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">v₀ → 除以 W</text>
+      <text x="210" y="136" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#F09595">(-1.59, -0.19, 0.05)</text>
+      <text x="470" y="136" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#7a7872">σ=974，点在相机后方</text>
+      <rect x="40" y="170" width="600" height="46" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="55" y="187" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">v₁ → 除以 W</text>
+      <text x="210" y="192" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#F09595">(-3.98, 37.06, -5.30)</text>
+      <text x="470" y="192" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#7a7872">σ=861，飞到 37 米外</text>
+      <rect x="40" y="226" width="600" height="46" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="0.5"/>
+      <text x="55" y="243" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#9a9890">v₂ → 除以 W</text>
+      <text x="210" y="248" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#F09595">(0.62, 0.01, -0.22)</text>
+      <text x="470" y="248" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#7a7872">σ=381，深度为负</text>
+      <rect x="40" y="282" width="600" height="46" rx="8" fill="#0f2420" stroke="#1D9E75" stroke-width="0.5"/>
+      <text x="55" y="299" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#5DCAA5">v₃ → 除以 W</text>
+      <text x="210" y="304" dominant-baseline="central" font-family="sans-serif" font-size="14" font-weight="600" fill="#5DCAA5">(0.705, 0.993, 6.606)</text>
+      <text x="470" y="304" dominant-baseline="central" font-family="sans-serif" font-size="12" fill="#5DCAA5">σ=0.36，误差仅 8 毫米</text>
+    </svg>
+    <figcaption>图 5 · 四个候选方向的落点对比</figcaption>
+  </figure>
+</section>
+
+<!-- ===================== S6 ===================== -->
+<section id="s6">
+  <h2><span class="num">06</span>实测验证：真值 vs 含噪声 vs 无噪声</h2>
+  <p class="h2sub">数字最能说明问题：有噪声时 SVD 给的是最小二乘最优解，不是真值。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>情形</th><th>最小奇异值</th><th>解</th><th>误差</th></tr></thead>
+      <tbody>
+        <tr><td><strong>无噪声像素</strong></td><td>$\sigma_3 = 0.000000$</td><td>精确落在真值</td><td class="ok">0 m</td></tr>
+        <tr><td><strong>加 0.5 px 噪声</strong></td><td>$\sigma_3 = 0.36$</td><td>偏离真值</td><td class="mid">0.008 m</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>再看一个有意思的对比：把<strong>真值点</strong>代入含噪声的 $A$，残差是 $\|A\tilde{\mathbf{X}}_{\text{true}}\| = 3.86$；而 SVD 找到的 $v_3$ 残差只有 $0.36$。</p>
+
+  <div class="callout amber">
+    <div class="label">反直觉但重要</div>
+    <p>有噪声时，<strong>真值反而不再满足方程</strong>（因为方程是用被噪声污染的像素写的）。SVD 给出的不是「真值」，而是<strong>让残差平方和最小的那个点</strong>——这正是台阶 7 里最小二乘 $\lambda=(B^TB)^{-1}B^TT$ 想做的事，只是换成了齐次形式。</p>
+  </div>
+</section>
+
+<!-- ===================== S7 ===================== -->
+<section id="s7">
+  <h2><span class="num">07</span>与台阶 7 的等价性，以及为什么代码选 DLT</h2>
+  <p class="h2sub">把本例的 $T_1=I$ 代入，会看到两者给出同一个点。</p>
+
+  <p>当 $T_1=I$ 时，$P_1=K[I\mid 0]$，于是</p>
+  <div class="mathbox">$$A.\text{row}(0)=(-f_x,\;0,\;u-c_x,\;0)$$</div>
+  <p>第一行方程读作 $-f_x X+(u-c_x)Z=0$，即 $u=\dfrac{f_x X+c_x Z}{Z}$——<strong>就是针孔投影公式本身</strong>。所以 $A$ 的四行就是「两个相机的投影关系同时成立」，解出交点。当 $T_1=I$ 时，$\lambda_1=Z$，讲义的 $\mathbf{X}=\lambda_1\mathbf{x}_1$ 与代码的 $\mathbf{h}_{1:3}/h_4$ 给出同一个点。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th></th><th>台阶 7 讲义法</th><th>代码齐次 DLT</th></tr></thead>
+      <tbody>
+        <tr><td>未知数</td><td>2 个深度 $\lambda_1,\lambda_2$</td><td>4 维齐次点 $\tilde{\mathbf{X}}$</td></tr>
+        <tr><td>假设</td><td>$T_1=I$（相机 1 当基准）</td><td>两台位姿任意</td></tr>
+        <tr><td>方程规模</td><td>$B$ 是 $3\times2$</td><td>$A$ 是 $4\times4$</td></tr>
+        <tr><td>扩展多视图</td><td>要改写结构</td><td>3 台就是 6 行，$A$ 变 $2N\times4$，SVD 照跑</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>DLT 多带了一个齐次尺度自由度，但换来<strong>通用性</strong>和<strong>多视图零改动扩展</strong>——这正是 BA 之前做多视图三角化的标准做法。</p>
+
+  <hr>
+
+  <div class="callout teal">
+    <div class="label">一句话收尾</div>
+    <p><code>triangulate()</code> 就是台阶 7 的<strong>通用版落地</strong>：把讲义里「解两个深度」换成「解一个 4 维齐次点」，把「叉乘消 $\lambda$」换成「第三行代入前两行消 $\lambda$」，最后用 SVD 取零空间、除以 $W$ 得到 3D 点。几何上始终都是图 1 那件事——<strong>两条射线的交点</strong>。</p>
+  </div>
+  <p>而 SVD 那一环的浓缩版：</p>
+  <div class="mathbox">$$A\text{ 的零空间}=\text{满足所有极线约束的方向}=\text{三维点（齐次形式）}$$</div>
+  <p>SVD 的最后一列是「被 $A$ 拉伸最少」的单位方向，等价于零空间；除以 $W$ 把齐次方向还原成 3D 坐标。无噪声时 $\sigma_{\min}=0$ 精确命中，有噪声时它是最小二乘最优解。</p>
+</section>
+
+<footer>
+  <p>配套文件：<code>src/04_two_view_ba.cpp</code> · <code>docs/factor_vs_projection.html</code> · <code>docs/two_view_ba_vs_steps.html</code> · <code>README.md</code></p>
+  <p>公式由 MathJax 渲染（需联网）；主题按钮可切换 跟随系统 / 浅色 / 深色。图中数值来自 <code>scratch_svd.cpp</code> 实测（第 0 个点）。</p>
+</footer>
+
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn');
+    var root = document.documentElement;
+    var order = ['auto', 'light', 'dark'];
+    var label = { auto: '主题：跟随系统', light: '主题：浅色', dark: '主题：深色' };
+    var saved = null;
+    try { saved = localStorage.getItem('svd-theme'); } catch (e) {}
+    if (saved && order.indexOf(saved) >= 0) {
+      root.setAttribute('data-theme', saved);
+      btn.textContent = label[saved];
+    } else {
+      btn.textContent = label.auto;
+    }
+    btn.addEventListener('click', function () {
+      var cur = root.getAttribute('data-theme') || 'auto';
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      root.setAttribute('data-theme', next);
+      btn.textContent = label[next];
+      try { localStorage.setItem('svd-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

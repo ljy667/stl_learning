@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GPMP2 避障集成方案设计</title>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --ink-soft:#4b5563;
+  --muted:#6b7280; --line:#e5e7eb; --accent:#0f766e; --accent-soft:#ecfdf5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased}
+.page{max-width:920px;margin:0 auto;padding:40px 22px 80px}
+.hero{background:linear-gradient(135deg,#115e59,#0f766e);color:#fff;border-radius:14px;
+  padding:30px 34px;margin-bottom:26px;box-shadow:0 8px 24px rgba(15,118,110,.18)}
+.hero h1{margin:0 0 8px;font-size:25px;font-weight:650;letter-spacing:.3px}
+.hero p{margin:0;opacity:.92;font-size:13.5px}
+.hero .tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+  border-radius:999px;padding:3px 11px;font-size:12px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:26px 30px;margin-bottom:22px;box-shadow:0 2px 10px rgba(16,24,40,.04)}
+.msg-head{display:flex;align-items:center;gap:12px;padding-bottom:16px;
+  margin-bottom:18px;border-bottom:1px solid var(--line)}
+.avatar{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-weight:700;font-size:14px;color:#fff;flex:none}
+.user-avatar{background:#64748b}.ai-avatar{background:var(--accent)}
+.who{font-weight:650;font-size:14.5px}
+.meta{font-size:12px;color:var(--muted);line-height:1.5}
+.question{background:var(--accent-soft);border:1px solid #a7f3d0;border-radius:8px;
+  padding:14px 18px;font-size:15px;font-weight:500;color:#065f46}
+.lead{color:#334155;font-weight:500}
+h2{font-size:19px;margin:32px 0 14px;padding-left:12px;border-left:4px solid var(--accent);
+  color:#111827;line-height:1.5}
+h3{font-size:16.5px;margin:26px 0 10px;color:#1f2937}
+h4{font-size:14.5px;margin:20px 0 8px;color:#374151}
+p{margin:12px 0;color:var(--ink-soft)}
+strong{color:#111827;font-weight:650}
+code{background:#eef2f7;border:1px solid #e2e8f0;border-radius:4px;padding:1px 5px;
+  font-family:"JetBrains Mono",Consolas,"Courier New",monospace;font-size:12.8px;color:#b91c1c}
+pre{background:#f8fafc;border:1px solid var(--line);border-radius:8px;
+  padding:16px 18px;overflow-x:auto;margin:16px 0;line-height:1.7}
+pre code{background:none;border:none;padding:0;color:#334155;font-size:12.8px}
+blockquote{margin:16px 0;padding:12px 18px;background:#fffbeb;
+  border-left:4px solid #f59e0b;border-radius:6px;color:#78350f;font-size:14px}
+hr{border:none;border-top:1px solid var(--line);margin:26px 0}
+ul,ol{margin:12px 0;padding-left:26px;color:var(--ink-soft)}
+li{margin:6px 0}
+.table-wrap{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:13.8px}
+th,td{border:1px solid var(--line);padding:9px 13px;text-align:left;vertical-align:top}
+th{background:#f1f5f9;color:#1e293b;font-weight:650;white-space:nowrap}
+tbody tr:nth-child(even){background:#fafbfc}
+td code{font-size:12.3px}
+.widget-fig{margin:22px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.widget-title{background:#f8fafc;padding:9px 16px;font-size:12.5px;font-weight:600;
+  color:#475569;border-bottom:1px solid var(--line)}
+.widget-canvas{padding:14px;background:#232B38}
+.widget-canvas svg{display:block;width:100%;height:auto;max-width:100%}
+.footer{text-align:center;color:#9ca3af;font-size:12px;margin-top:30px}
+@media(max-width:640px){.page{padding:18px 12px 50px}.msg{padding:18px 16px}.hero{padding:22px 20px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hero">
+    <h1>GPMP2 避障集成方案设计</h1>
+    <p>参考上游 GPMP2，给出模块化避障集成方案：SDF + hinge loss + 因子，五层模块划分，前置条件与工程判断，验证策略。方案图背景板为深蓝灰 #232B38（非黑色）。</p>
+    <div class="tags"><span class="tag">GPMP2</span><span class="tag">SDF</span><span class="tag">hinge loss</span><span class="tag">模块化设计</span><span class="tag">设计稿·未集成</span></div>
+  </div>
+
+  <section class="msg user-msg">
+    <div class="msg-head"><span class="avatar user-avatar">Q</span><div><div class="who">用户提问</div><div class="meta">避障集成方案需求</div></div></div>
+    <div class="msg-body"><div class="question">参考gpmp2， 现在我计划集成避障，能否给个方案，方案图的背景板不能为黑色， 另外我需要程序的模块话设计，可以先不集成</div></div>
+  </section>
+
+  <section class="msg assistant-msg">
+    <div class="msg-head"><span class="avatar ai-avatar">AI</span><div><div class="who">WorkBuddy AI</div><div class="meta">机制分析 · 模块设计 · 实施路线</div></div></div>
+    <div class="msg-body">
+<p class="lead">我先看上游 GPMP2 的避障实现和我们移植层的现状，再给方案。</p>
+<p>上游机制已经看清楚了。核心是 <code>hingeLossObstacleCost</code> + <code>ObstacleSDFFactor</code>，残差维度等于球数（hinge 把 3 维位置压成 1 维标量）。
+
+先看整体分层：</p>
+<figure class="widget-fig"><div class="widget-title">避障集成模块架构分层</div><div class="widget-canvas"><svg viewBox="0 0 680 442" width="100%" role="img">
+  <title>避障集成：模块分层架构</title>
+  <desc>五层结构，从应用层到数据源，绿色标注为避障需要新增的模块</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5F7089" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="680" height="442" rx="12" fill="#232B38"/>
+
+  <text x="40" y="30" font-family="system-ui, sans-serif" font-size="15" font-weight="500" fill="#E8EDF5">避障集成：模块分层</text>
+  <text x="40" y="48" font-family="system-ui, sans-serif" font-size="11" fill="#93A0B5">绿色 = 需要新增　　灰色 = 已有</text>
+
+  <!-- 层 1 应用层 -->
+  <text x="40" y="89" font-family="system-ui, sans-serif" font-size="11" fill="#7E8B9F">应用层</text>
+
+  <rect x="88" y="64" width="170" height="50" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="173" y="84" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#CBD5E4">gp_drag_demo</text>
+  <text x="173" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">拖拽 + 按键</text>
+
+  <rect x="279" y="64" width="170" height="50" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="364" y="84" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#CBD5E4">gp_traj_demo</text>
+  <text x="364" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">预置目标回放</text>
+
+  <rect x="470" y="64" width="170" height="50" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="555" y="84" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#CBD5E4">tests/</text>
+  <text x="555" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">无 GUI 验证</text>
+
+  <path d="M364 114 L364 132" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- 层 2 规划层 -->
+  <text x="40" y="166" font-family="system-ui, sans-serif" font-size="11" fill="#7E8B9F">规划层</text>
+
+  <rect x="88" y="134" width="552" height="54" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="364" y="156" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#CBD5E4">gp_traj_planner.hpp　·　planImpl 组装因子图</text>
+  <text x="364" y="174" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">Options 新增：sdf · obs_sigma · obs_eps · use_interp_factor</text>
+
+  <path d="M364 188 L364 206" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- 层 3 因子层 -->
+  <text x="40" y="238" font-family="system-ui, sans-serif" font-size="11" fill="#7E8B9F">因子层</text>
+
+  <rect x="88" y="208" width="123" height="50" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="149" y="228" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#CBD5E4">GP 先验</text>
+  <text x="149" y="244" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">平滑性</text>
+
+  <rect x="231" y="208" width="123" height="50" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="292" y="228" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#CBD5E4">限位 · 位姿</text>
+  <text x="292" y="244" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">边界与目标</text>
+
+  <rect x="374" y="208" width="123" height="50" rx="8" fill="#1C3A33" stroke="#3E7D68" stroke-width="0.9"/>
+  <text x="435" y="228" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#9FE1CB">避障 SDF</text>
+  <text x="435" y="244" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#6FBFA3">新增</text>
+
+  <rect x="517" y="208" width="123" height="50" rx="8" fill="#1C3A33" stroke="#3E7D68" stroke-width="0.9"/>
+  <text x="578" y="228" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#9FE1CB">自碰撞</text>
+  <text x="578" y="244" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#6FBFA3">新增 · 可选</text>
+
+  <path d="M364 258 L364 276" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- 层 4 几何层 -->
+  <text x="40" y="308" font-family="system-ui, sans-serif" font-size="11" fill="#7E8B9F">几何层</text>
+
+  <rect x="88" y="278" width="170" height="50" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="173" y="298" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#CBD5E4">ArmModel</text>
+  <text x="173" y="314" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">FK + 球心</text>
+
+  <rect x="279" y="278" width="170" height="50" rx="8" fill="#1C3A33" stroke="#3E7D68" stroke-width="0.9"/>
+  <text x="364" y="298" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#9FE1CB">SdfField</text>
+  <text x="364" y="314" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#6FBFA3">三线性插值 + 梯度</text>
+
+  <rect x="470" y="278" width="170" height="50" rx="8" fill="#1C3A33" stroke="#3E7D68" stroke-width="0.9"/>
+  <text x="555" y="298" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11.5" fill="#9FE1CB">SphereFitter</text>
+  <text x="555" y="314" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#6FBFA3">从 mesh 顶点拟合</text>
+
+  <path d="M364 328 L364 346" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- 层 5 数据源 -->
+  <text x="40" y="378" font-family="system-ui, sans-serif" font-size="11" fill="#7E8B9F">数据源</text>
+
+  <rect x="88" y="348" width="552" height="50" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="364" y="368" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#CBD5E4">MuJoCo model / data</text>
+  <text x="364" y="384" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">geom 几何（plane / box / mesh）　·　qpos</text>
+
+  <text x="40" y="424" font-family="system-ui, sans-serif" font-size="11" fill="#6E7A8D">SdfField 和 SphereFitter 只读 MuJoCo 模型，不参与优化；因子层只依赖几何层接口</text>
+
+</svg></div></figure>
+<p>因子层的内部机制是这样一条链路——注意残差是 <strong>N 维</strong>（每个球一维），不是 3N：</p>
+<figure class="widget-fig"><div class="widget-title">避障因子数据流与雅可比链</div><div class="widget-canvas"><svg viewBox="0 0 680 468" width="100%" role="img">
+  <title>避障因子：从关节角到残差与雅可比</title>
+  <desc>五步链路：关节角、正运动学、SDF 查询、hinge 损失、链式法则</desc>
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5F7089" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#C08A3E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="680" height="468" rx="12" fill="#232B38"/>
+
+  <text x="40" y="30" font-family="system-ui, sans-serif" font-size="15" font-weight="500" fill="#E8EDF5">避障因子：从关节角到残差</text>
+  <text x="40" y="48" font-family="system-ui, sans-serif" font-size="11" fill="#93A0B5">每个支撑点挂一个一元因子，残差维度 = 球数 N（hinge 把 3 维位置压成 1 维标量）</text>
+
+  <!-- 1 q -->
+  <rect x="60" y="64" width="310" height="52" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="215" y="84" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#CBD5E4">q</text>
+  <text x="215" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">关节角，dof 维</text>
+
+  <path d="M215 116 L215 138" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#a2)"/>
+
+  <!-- 2 FK -->
+  <rect x="60" y="140" width="310" height="54" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="215" y="160" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#CBD5E4">forwardKinematics(q)</text>
+  <text x="215" y="178" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">球心 N×3　·　雅可比 J_px_jp N×3×dof</text>
+
+  <path d="M215 194 L215 216" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#a2)"/>
+
+  <!-- 3 SDF -->
+  <rect x="60" y="218" width="310" height="54" rx="8" fill="#1C3A33" stroke="#3E7D68" stroke-width="0.9"/>
+  <text x="215" y="238" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#9FE1CB">sdf.getSignedDistance(center)</text>
+  <text x="215" y="256" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#6FBFA3">距离 dist N　·　梯度 grad N×3（三线性插值）</text>
+
+  <path d="M215 272 L215 294" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#a2)"/>
+
+  <!-- 4 hinge -->
+  <rect x="60" y="296" width="310" height="54" rx="8" fill="#1C3A33" stroke="#3E7D68" stroke-width="0.9"/>
+  <text x="215" y="316" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#9FE1CB">err = max(0, ε − dist)</text>
+  <text x="215" y="334" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#6FBFA3">ε = 球半径 + 安全裕度；dist &gt; ε 时残差为 0</text>
+
+  <path d="M215 350 L215 372" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#a2)"/>
+
+  <!-- 5 chain -->
+  <rect x="60" y="374" width="310" height="54" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <text x="215" y="394" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#CBD5E4">J = −gradᵀ · J_px_jp</text>
+  <text x="215" y="412" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">每行一个球 → J 为 N×dof</text>
+
+  <!-- 雅可比旁路 -->
+  <path d="M370 167 L400 167 L400 401 L370 401" fill="none" stroke="#C08A3E" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#a3)"/>
+  <text x="408" y="250" font-family="ui-monospace, monospace" font-size="11" fill="#C08A3E">J_px_jp</text>
+  <text x="408" y="266" font-family="system-ui, sans-serif" font-size="11" fill="#9A7B4A">N×3×dof</text>
+  <text x="408" y="286" font-family="system-ui, sans-serif" font-size="11" fill="#7E8B9F">从第 2 步直接</text>
+  <text x="408" y="302" font-family="system-ui, sans-serif" font-size="11" fill="#7E8B9F">引到第 5 步</text>
+
+  <text x="40" y="450" font-family="system-ui, sans-serif" font-size="11" fill="#6E7A8D">梯度方向就是「离障碍物最近的逃离方向」，所以优化器知道该往哪边躲</text>
+
+</svg></div></figure>
+<p>实施路径上有个<strong>前置条件容易被忽略</strong>——现有的 15 个碰撞球覆盖率不足（link2 漏了 0.696 m），不修就上避障，规划器会以为安全而实际撞上：</p>
+<figure class="widget-fig"><div class="widget-title">避障集成实施路线图</div><div class="widget-canvas"><svg viewBox="0 0 680 268" width="100%" role="img">
+  <title>避障集成实施路线</title>
+  <desc>四步推进：修球模型、建 SDF、移植因子、调参验证</desc>
+  <defs>
+    <marker id="a4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5F7089" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="680" height="268" rx="12" fill="#232B38"/>
+
+  <text x="40" y="30" font-family="system-ui, sans-serif" font-size="15" font-weight="500" fill="#E8EDF5">实施路线：四步推进</text>
+  <text x="40" y="48" font-family="system-ui, sans-serif" font-size="11" fill="#93A0B5">第 1 步是前置条件——球模型不准，后面全白做</text>
+
+  <!-- 步骤 1 -->
+  <rect x="25" y="64" width="150" height="56" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <circle cx="43" cy="82" r="9" fill="#3E7D68"/>
+  <text x="43" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="500" fill="#C9F2E2">1</text>
+  <text x="60" y="86" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E4">修球模型</text>
+  <text x="60" y="104" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">前置条件</text>
+
+  <path d="M175 92 L183 92" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#a4)"/>
+
+  <!-- 步骤 2 -->
+  <rect x="185" y="64" width="150" height="56" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <circle cx="203" cy="82" r="9" fill="#3E7D68"/>
+  <text x="203" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="500" fill="#C9F2E2">2</text>
+  <text x="220" y="86" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E4">建 SDF</text>
+  <text x="220" y="104" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">离线一次</text>
+
+  <path d="M335 92 L343 92" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#a4)"/>
+
+  <!-- 步骤 3 -->
+  <rect x="345" y="64" width="150" height="56" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <circle cx="363" cy="82" r="9" fill="#3E7D68"/>
+  <text x="363" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="500" fill="#C9F2E2">3</text>
+  <text x="380" y="86" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E4">移植因子</text>
+  <text x="380" y="104" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">hinge + 两个因子</text>
+
+  <path d="M495 92 L503 92" fill="none" stroke="#5F7089" stroke-width="1.5" marker-end="url(#a4)"/>
+
+  <!-- 步骤 4 -->
+  <rect x="505" y="64" width="150" height="56" rx="8" fill="#2B3444" stroke="#3F4B60" stroke-width="0.8"/>
+  <circle cx="523" cy="82" r="9" fill="#3E7D68"/>
+  <text x="523" y="86" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="500" fill="#C9F2E2">4</text>
+  <text x="540" y="86" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E4">调参验证</text>
+  <text x="540" y="104" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">MuJoCo 复核</text>
+
+  <!-- 要点 -->
+  <text x="25" y="142" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">SphereFitter</text>
+  <text x="25" y="160" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">从 mesh 顶点拟合</text>
+  <text x="25" y="178" font-family="system-ui, sans-serif" font-size="11" fill="#C08A3E">现状 gap 0.696 m</text>
+  <text x="25" y="196" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">目标覆盖 &gt; 99%</text>
+
+  <text x="185" y="142" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">SdfBuilder</text>
+  <text x="185" y="160" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">解析 plane / box</text>
+  <text x="185" y="178" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">5 cm 体素</text>
+  <text x="185" y="196" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">约 10 万格</text>
+
+  <text x="345" y="142" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">hingeLoss</text>
+  <text x="345" y="160" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">ObstacleSDFFactor</text>
+  <text x="345" y="178" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">+ GP 插值版</text>
+  <text x="345" y="196" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">接进 planImpl</text>
+
+  <text x="505" y="142" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">ε = 2 cm 裕度</text>
+  <text x="505" y="160" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">σ_obs 权衡</text>
+  <text x="505" y="178" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">全程零穿透</text>
+  <text x="505" y="196" font-family="system-ui, sans-serif" font-size="11" fill="#8C99AD">不只看终点</text>
+
+  <line x1="40" y1="216" x2="640" y2="216" stroke="#3A4557" stroke-width="0.8"/>
+
+  <text x="40" y="238" font-family="system-ui, sans-serif" font-size="11" fill="#6E7A8D">第 1、2 步可并行；第 3 步依赖前两步的接口；第 4 步必须有独立于规划器的碰撞检测</text>
+
+</svg></div></figure>
+<p>现在把方案写成可追溯的设计文档：</p>
+<p>方案已出，写成 <code>project_plan/obstacle_avoidance_design.md</code>（409 行，含接口签名）。图里背景板用的是深蓝灰 <code>#232B38</code>，不是黑色。</p>
+<h3>上游机制（读了源码确认）</h3>
+<p>GPMP2 的避障是三件套，缺一不可：</p>
+<p><strong>① SDF</strong> — 3D 体素网格存「到最近障碍物表面的有符号距离」，外部正、内部负、表面 0。查询时三线性插值，同时给梯度。</p>
+<p><strong>② hinge loss</strong> — 这是最容易被误解的一步：</p>
+<pre><code class="language-cpp">if (d &gt; eps)  return 0;          // 安全，无残差
+else          return eps - d;    // 危险，残差 = 缺口</code></pre>
+<p><code>eps</code> 不是球半径，是 <code>球半径 + 安全裕度</code>。残差是<strong>标量</strong>——3 维位置被压成 1 维，因为只关心&quot;离障碍物还有多远&quot;，不关心在哪个方向。</p>
+<p><strong>③ 因子</strong> — <code>evaluateError</code> 返回的 <code>Vector</code> 维度是 <strong>N（球数）</strong>，不是 3N。雅可比 <code>H.row(s) = Jerr(1×3) · J_px_jp(3×dof)</code>。</p>
+<h3>模块划分</h3>
+<p>五个新文件，单向依赖（几何 ← 代价 ← 因子 ← 规划）：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>文件</th><th>层</th><th>职责</th></tr></thead>
+<tbody>
+<tr><td><code>sdf_field.hpp</code></td><td>几何</td><td>距离场数据结构 + 三线性查询</td></tr>
+<tr><td><code>sdf_builder.hpp</code></td><td>几何</td><td>从 MuJoCo 模型构建</td></tr>
+<tr><td><code>sphere_fitter.hpp</code></td><td>几何</td><td>从 mesh 顶点拟合碰撞球</td></tr>
+<tr><td><code>obstacle_cost.hpp</code></td><td>代价</td><td>hinge loss</td></tr>
+<tr><td><code>obstacle_factor.hpp</code></td><td>因子</td><td>一元 + 四元因子</td></tr>
+</tbody></table></div>
+<p><code>Options</code> 只加 5 个字段，全部有默认值。<code>enable_obstacle = false</code> 时行为和现在完全一样，现有 6 个测试一行都不用改。</p>
+<h3>三个值得注意的工程判断</h3>
+<p><strong>1. SDF 走解析路线，不做网格采样。</strong> 我们场景里的障碍物全是 <code>plane</code> 和 <code>box</code>（地面、四面墙、20 个 cargo_box），这两种几何的有符号距离都有闭式解。不需要 mesh 距离场那套复杂东西。7×6×3.5 m @ 5cm ≈ 118 万体素，单线程几秒建完，离线跑一次存盘复用。</p>
+<p><strong>2. 球模型必须先修，这是阻塞项。</strong> 现在 15 个球按 DH 长度布，但视觉 mesh 的分块不是「一段连杆一个 body」——link2 的 DH 只有 0.225 m，对应 body 的网格在 x 方向却有 0.82 m，漏包 0.696 m。不修就上避障，规划器会认为安全而实际撞上。所以 <code>SphereFitter</code> 是从顶点拟合，不是从 DH 推。</p>
+<p><strong>3. 上游的越界处理是个隐患。</strong> SDF 查询越界时抛异常，<code>hingeLossObstacleCost</code> catch 后返回 0 —— 语义变成「不知道距离 = 没有碰撞代价」。如果 bbox 画小了，机械臂跑出场外就完全不受约束。我的 <code>queryOrFar</code> 改成返回保守大值，另外加一项越界计数，越界就报警。</p>
+<h3>另外三个坑写进文档了</h3>
+<ul><li>**hinge 在 <code>dist = ε</code> 处一阶不可导**，LM 会贴着等值面震荡，可以换二次 hinge</li><li><strong>插值因子开销</strong>：单次 linearize 从 ~8 ms 涨到 ~15 ms，拖拽的 LIVE 模式还能接受</li><li>**自碰撞必须排除 <code>|i-j| ≤ 1</code>** 的相邻连杆，否则永远报碰撞</li></ul>
+<h3>验证策略</h3>
+<p>四层独立测试，最后一层是关键：</p>
+<p><code>sdf_test</code>（对比解析距离）→ <code>sphere_fit_test</code>（覆盖率）→ <code>obstacle_factor_test</code>（雅可比 vs 数值差分）→ **<code>collision_check_test</code>**</p>
+<p>最后一项<strong>必须用独立于规划器的几何检查</strong>（MuJoCo 的 <code>mj_collision</code> 或独立求交），不能拿规划器自己的球模型去验证自己的结果——那是自证。</p>
+<hr/>
+<p>按你说的先不集成。如果之后要动手，建议从 <code>SphereFitter</code> 开始，它是唯一一个「不做就没法继续」的前置项，而且单独做出来就能用 <code>sphere_viz_shot</code> 立刻看到覆盖率改善。</p>
+    </div>
+  </section>
+
+  <section class="msg">
+    <div class="msg-head"><span class="avatar ai-avatar" style="background:#475569">DOC</span><div><div class="who">附录：设计文档 obstacle_avoidance_design.md</div><div class="meta">409 行 · 含接口签名 · project_plan/</div></div></div>
+    <div class="msg-body">
+<h2>避障集成设计方案</h2>
+<blockquote>目标：在现有 GP 轨迹规划器上接入 GPMP2 的 SDF 避障，保持模块化、可独立验证。 状态：<strong>设计稿，尚未集成</strong>。</blockquote>
+<hr/>
+<h3>1. 上游机制</h3>
+<p>GPMP2 的避障由三个部件组成，缺一不可。</p>
+<h4>1.1 SDF（有符号距离场）</h4>
+<p><code>gpmp2/obstacle/SignedDistanceField.h</code></p>
+<p>3D 体素网格，每个格子存「到最近障碍物表面的距离」：</p>
+<ul><li>障碍物外部 → 正值</li><li>障碍物内部 → 负值</li><li>表面 → 0</li></ul>
+<p>查询时用<strong>三线性插值</strong>（8 个邻居加权），同时给出梯度：</p>
+<pre><code class="language-cpp">double dist = sdf.getSignedDistance(point);
+double dist = sdf.getSignedDistance(point, gradient);   // gradient 是 3 维</code></pre>
+<p>存储是 <code>vector&lt;Matrix&gt;</code>：每个 z 层一个 Matrix，行是 y、列是 x。越界时抛 <code>SDFQueryOutOfRange</code>。</p>
+<h4>1.2 hinge loss</h4>
+<p><code>gpmp2/obstacle/ObstacleCost.h</code></p>
+<pre><code class="language-cpp">double hingeLossObstacleCost(Point3 p, const SDF&amp; sdf, double eps,
+                             OptionalJacobian&lt;1,3&gt; H = none) {
+  double d = sdf.getSignedDistance(p, grad);   // 越界 → 0，梯度为 0
+  if (d &gt; eps) { H = 0;      return 0.0; }     // 安全，不产生残差
+  else         { H = -grad^T; return eps - d; } // 危险，残差 = 缺口
+}</code></pre>
+<p>三个要点：</p>
+<ol><li>**<code>eps</code> 是「安全距离」**，不是球半径。调用方传的是 <code>sphere_radius + 裕度</code>。</li><li><strong>残差是标量</strong>。3 维位置被压成 1 维——只关心「离障碍物还有多远」，不关心在哪个方向。</li><li>**梯度 <code>-∇d</code> 指向远离障碍物的方向**。这就是优化器「知道往哪躲」的原因。</li></ol>
+<h4>1.3 两个因子</h4>
+<p><code>ObstacleSDFFactor</code>（一元）与 <code>ObstacleSDFFactorGP</code>（四元）。</p>
+<pre><code class="language-cpp">Vector ObstacleSDFFactor::evaluateError(const Pose&amp; q, OptionalMatrix H) {
+  robot_.sphereCenters(q, centers, J_px_jp);      // N 个球心 + 各自 3×dof 雅可比
+  Vector err(N);
+  for (int s = 0; s &lt; N; ++s) {
+    double eps = robot_.sphere_radius(s) + epsilon_;
+    Matrix13 Jerr;
+    err(s) = hingeLoss(centers[s], sdf_, eps, Jerr);
+    H-&gt;row(s) = Jerr * J_px_jp[s];                // (1×3)·(3×dof) = 1×dof
+  }
+  return err;
+}</code></pre>
+<p><strong>残差维度 = 球数 N，不是 3N</strong>。雅可比是 N×dof。</p>
+<p><code>ObstacleSDFFactorGP</code> 结构相同，区别是先用 GP 插值算出中间位姿，再用 <code>updatePoseJacobians</code> 把 N×dof 的雅可比链式传回 4 个变量（两个位姿 + 两个速度）。</p>
+<hr/>
+<h3>2. 模块划分</h3>
+<p>新增五个文件，分三层。<strong>几何层不认识因子层，因子层不认识规划层</strong>——单向依赖。</p>
+<pre><code>include/collision/
+├── sdf_field.hpp        几何层：距离场数据结构 + 查询
+├── sdf_builder.hpp      几何层：从 MuJoCo 模型构建
+├── sphere_fitter.hpp    几何层：从 mesh 顶点拟合碰撞球
+├── obstacle_cost.hpp    代价层：hinge loss
+└── obstacle_factor.hpp  因子层：一元 + 四元因子</code></pre>
+<h4>2.1 <code>sdf_field.hpp</code> — 距离场</h4>
+<pre><code class="language-cpp">namespace coll {
+
+class SdfField {
+ public:
+  SdfField() = default;
+  SdfField(const gtsam::Point3&amp; origin, double cell, int nx, int ny, int nz);
+
+  /// 三线性插值。越界返回 false，out 参数不动。
+  bool query(const gtsam::Point3&amp; p, double* dist,
+             gtsam::Vector3* grad = nullptr) const;
+
+  /// 越界时返回一个**保守的大正值**（默认 10 m），不抛异常。
+  /// 上游抛异常 + hinge 里 catch 后返回 0，等于把&quot;不知道&quot;当成&quot;安全&quot;，
+  /// 这是个隐患 —— 见 §5.2。
+  double queryOrFar(const gtsam::Point3&amp; p,
+                    gtsam::Vector3* grad = nullptr) const;
+
+  void save(const std::string&amp; path) const;
+  static SdfField load(const std::string&amp; path);
+
+  const gtsam::Point3&amp; origin() const;
+  double cellSize() const;
+  int nx() const; int ny() const; int nz() const;
+
+ private:
+  gtsam::Point3 origin_{0, 0, 0};
+  double cell_ = 0.05;
+  int nx_ = 0, ny_ = 0, nz_ = 0;
+  std::vector&lt;double&gt; data_;   // 连续内存，按 z 主序
+};
+
+}  // namespace coll</code></pre>
+<p><strong>和上游的差异</strong>：用 <code>vector&lt;double&gt;</code> 而不是 <code>vector&lt;Matrix&gt;</code>。上游那样按 z 分层是为了 matlab 接口，连续存储在 C++ 里缓存更友好，查询代码也更短。</p>
+<h4>2.2 <code>sdf_builder.hpp</code> — 构建</h4>
+<pre><code class="language-cpp">namespace coll {
+
+struct SdfBuildOptions {
+  double cell_size = 0.05;                       // 5 cm
+  gtsam::Point3 bbox_min{-3.0, -3.0, -0.5};
+  gtsam::Point3 bbox_max{ 4.0,  3.0,  3.0};
+  double far_value = 10.0;                       // 远处填这个
+  bool   include_ground = true;                  // 地面要不要算障碍
+};
+
+/// 从 MuJoCo 模型构建 SDF。只取 worldbody 的静态 geom。
+SdfField buildSdfFromMujoco(const mjModel* m, const SdfBuildOptions&amp; opt);
+
+/// 单个 geom 的解析有符号距离（世界坐标）
+double signedDistanceToGeom(const mjModel* m, int geom_id,
+                            const gtsam::Point3&amp; p_world);
+
+}  // namespace coll</code></pre>
+<p><strong>为什么可以走解析路线</strong>：我们的场景里障碍物全是 <code>plane</code> 和 <code>box</code>（地面、四面墙、20 个 cargo_box），没有复杂 mesh。这两种几何的有符号距离都有闭式解：</p>
+<ul><li><strong>plane</strong>：<code>d = dot(n, p - p0)</code>，n 是法向</li><li><strong>box</strong>：先把点转到 box 局部系，再按 <code>|p| - half_size</code> 逐轴取 max，最后取模长（外部）/ 最大分量（内部）</li></ul>
+<p>mesh 的解析距离很难，但可以用「顶点距离场 + 空间哈希」近似，或者干脆不把 mesh 当障碍物。</p>
+<p>体素数量估算：<code>7m × 6m × 3.5m @ 5cm</code> ≈ 140×120×70 ≈ 118 万格。每格遍历约 25 个 geom，约 3000 万次距离计算，单线程大概几秒。<strong>离线跑一次、存盘复用</strong>。</p>
+<h4>2.3 <code>sphere_fitter.hpp</code> — 碰撞球拟合</h4>
+<pre><code class="language-cpp">namespace coll {
+
+struct FitOptions {
+  double max_gap    = 0.02;   // 允许的最大空隙（米）
+  double min_radius = 0.05;
+  double max_radius = 0.30;
+  int    max_spheres = 8;     // 每根连杆上限，控制因子规模
+};
+
+/// 从某根连杆的 mesh 顶点拟合一串球
+gpmp2::BodySphereVector fitSpheresForLink(const mjModel* m, int body_id,
+                                          int link_id, const FitOptions&amp; opt);
+
+/// 一次拟合所有连杆
+gpmp2::BodySphereVector fitAllSpheres(const mjModel* m,
+                                      const std::vector&lt;int&gt;&amp; body_ids,
+                                      const FitOptions&amp; opt);
+
+/// 覆盖率报告：每个顶点到最近球面的最大距离
+struct CoverageReport {
+  double worst_gap = 0.0;
+  int    worst_link = -1;
+  int    n_vertices = 0;
+};
+CoverageReport checkCoverage(const mjModel* m, int body_id,
+                             const gpmp2::BodySphereVector&amp; spheres);
+
+}  // namespace coll</code></pre>
+<p><strong>算法</strong>（沿 DH 轴布球 + 半径自适应）：</p>
+<ol><li>把 mesh 顶点投影到连杆的主轴（PCA 或直接用 DH 的 z 轴）</li><li>沿主轴切成 k 段，每段的球心 = 该段顶点的投影中心</li><li>半径 = 该段内顶点到球心的最大距离</li><li>若 <code>worst_gap &gt; max_gap</code>，增加 k 重试，直到满足或达到 <code>max_spheres</code></li></ol>
+<p>比「按 DH 长度等分」强的地方：球是从<strong>真实几何</strong>长出来的，不会出现 link2 那种「DH 只有 0.225 m，mesh 却有 0.82 m」的漏包。</p>
+<h4>2.4 <code>obstacle_cost.hpp</code> — hinge</h4>
+<pre><code class="language-cpp">namespace coll {
+
+/// gpmp2::hingeLossObstacleCost 的去 Boost 版
+inline double hingeLoss(const gtsam::Point3&amp; p, const SdfField&amp; sdf,
+                        double eps, gtsam::Matrix13* H = nullptr) {
+  gtsam::Vector3 grad;
+  const double d = sdf.queryOrFar(p, &amp;grad);
+  if (d &gt; eps) {
+    if (H) *H = gtsam::Matrix13::Zero();
+    return 0.0;
+  }
+  if (H) *H = -grad.transpose();
+  return eps - d;
+}
+
+}  // namespace coll</code></pre>
+<h4>2.5 <code>obstacle_factor.hpp</code> — 因子</h4>
+<pre><code class="language-cpp">namespace coll {
+
+/// 一元：每个支撑点一个
+class ObstacleSdfFactorArm : public gtsam::NoiseModelFactor1&lt;gtsam::Vector&gt; {
+ public:
+  ObstacleSdfFactorArm(gtsam::Key key, const gpmp2::ArmModel&amp; robot,
+                       const SdfField&amp; sdf, double eps,
+                       const gtsam::SharedNoiseModel&amp; model);
+  gtsam::Vector evaluateError(const gtsam::Vector&amp; q,
+                              gtsam::OptionalMatrixType H = nullptr) const override;
+  gtsam::NonlinearFactor::shared_ptr clone() const override;
+ private:
+  const gpmp2::ArmModel&amp; robot_;   // 引用：生命周期必须长于因子图
+  const SdfField&amp; sdf_;
+  double eps_;
+};
+
+/// 四元：连接 (x_i, v_i, x_{i+1}, v_{i+1})，在中间插值检查
+class ObstacleSdfFactorGPArm
+    : public gtsam::NoiseModelFactor4&lt;Vector, Vector, Vector, Vector&gt; {
+ public:
+  ObstacleSdfFactorGPArm(gtsam::Key k1, gtsam::Key k2, gtsam::Key k3,
+                         gtsam::Key k4, const gpmp2::ArmModel&amp; robot,
+                         const SdfField&amp; sdf, double eps, double dt,
+                         const gtsam::SharedNoiseModel&amp; Qc,
+                         const gtsam::SharedNoiseModel&amp; model);
+  gtsam::Vector evaluateError(const Vector&amp; x1, const Vector&amp; v1,
+                              const Vector&amp; x2, const Vector&amp; v2,
+                              OptionalMatrixType H1, OptionalMatrixType H2,
+                              OptionalMatrixType H3,
+                              OptionalMatrixType H4) const override;
+};
+
+}  // namespace coll</code></pre>
+<h4>2.6 规划器接口扩展</h4>
+<p><code>gp_traj_planner.hpp</code> 的 <code>Options</code> 加四个字段：</p>
+<pre><code class="language-cpp">struct Options {
+  // ... 现有字段 ...
+
+  bool   enable_obstacle       = false;
+  const coll::SdfField* sdf    = nullptr;   // 非拥有指针
+  double obs_sigma             = 1e-2;      // 避障因子权重
+  double obs_eps               = 0.02;      // 安全裕度（米）
+  bool   use_interp_obstacle   = false;     // 是否加 GP 插值因子
+};</code></pre>
+<p><code>planImpl</code> 的因子循环里插两行：</p>
+<pre><code class="language-cpp">for (int i = 0; i &lt;= N; ++i) {
+  // ... 现有：端点先验、限位、GP ...
+
+  if (opt.enable_obstacle &amp;&amp; opt.sdf &amp;&amp; arm_model) {
+    graph.add(coll::ObstacleSdfFactorArm(
+        kx, *arm_model, *opt.sdf, opt.obs_eps,
+        noiseModel::Isotropic::Sigma(n_spheres, opt.obs_sigma)));
+  }
+  if (opt.use_interp_obstacle &amp;&amp; opt.sdf &amp;&amp; arm_model &amp;&amp; i &gt; 0) {
+    graph.add(coll::ObstacleSdfFactorGPArm(
+        Symbol(&#x27;x&#x27;, i-1), Symbol(&#x27;v&#x27;, i-1), kx, kv,
+        *arm_model, *opt.sdf, opt.obs_eps, dt, traj.Qc,
+        noiseModel::Isotropic::Sigma(n_spheres, opt.obs_sigma)));
+  }
+}</code></pre>
+<hr/>
+<h3>3. 数据流</h3>
+<pre><code>q ──FK──▶ 球心 N×3 ──SDF 查询──▶ dist N, grad N×3 ──hinge──▶ err N
+              │                                                  │
+              └──── J_px_jp N×3×dof ────────────────────────────▶ J = −gradᵀ·J_px_jp  (N×dof)</code></pre>
+<p>优化器拿到的就是 <code>err</code>（N 维）和 <code>J</code>（N×dof），与现有因子完全同构，不需要改求解器。</p>
+<hr/>
+<h3>4. 参数取值</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>参数</th><th>建议值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td><code>cell_size</code></td><td>0.05 m</td><td>5 cm。太大漏检，太小建场慢</td></tr>
+<tr><td><code>obs_eps</code></td><td>0.02 m</td><td>2 cm 安全裕度。球半径已经算进去了，这是额外的</td></tr>
+<tr><td><code>obs_sigma</code></td><td>1e-2</td><td>与位姿因子同级。太小会压过 GP 先验导致轨迹抖动</td></tr>
+<tr><td><code>use_interp_obstacle</code></td><td>false</td><td>默认关。窄通道再开，开销约翻倍</td></tr>
+</tbody></table></div>
+<p>**关于 <code>obs_sigma</code> 的权衡**：避障因子和 GP 先验是竞争关系。σ 太小 → 轨迹被挤得扭曲、加速度超限；σ 太大 → 该躲的时候躲不开。建议从 1e-2 起，用「轨迹峰值加速度」和「最小间隙」两条曲线一起看。</p>
+<hr/>
+<h3>5. 已知坑</h3>
+<h4>5.1 球模型不准（前置条件，必须先做）</h4>
+<p>当前 <code>r1000::makeBodySpheres()</code> 的 15 个球覆盖率不足：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>连杆</th><th>worst gap</th></tr></thead>
+<tbody>
+<tr><td>link0 j1_link</td><td>0.179 m</td></tr>
+<tr><td>link1 j2_link</td><td>0.142 m</td></tr>
+<tr><td><strong>link2 j3_link</strong></td><td><strong>0.696 m</strong></td></tr>
+<tr><td>link3 j4_link</td><td>0.021 m</td></tr>
+<tr><td>link4 j5_link</td><td>0.096 m</td></tr>
+<tr><td>link5 j6_link</td><td>0.024 m</td></tr>
+</tbody></table></div>
+<p>原因：视觉 mesh 的分块不是「一段连杆一个 body」，某些 body 的网格明显超出 DH 连杆段（link2 对应 body 的 AABB 在 x 方向 0.82 m，而 J3→J4 只有 0.225 m）。</p>
+<p><strong>不修就上避障，规划器会认为安全而实际撞上</strong>。必须先做 §2.3 的 <code>SphereFitter</code>。</p>
+<p>另一个问题：末端吸盘是 1.4 m 宽的板，球近似会过保守，可能把可行解挤没。建议吸盘单独用一排小球，或者暂时排除在避障之外。</p>
+<h4>5.2 SDF 越界不能当成安全</h4>
+<p>上游在越界时抛异常，<code>hingeLossObstacleCost</code> catch 后返回 0 —— 也就是「不知道距离 = 没有碰撞代价」。如果 bbox 画小了，机械臂跑到场外就完全不受约束。</p>
+<p><strong>对策</strong>：<code>queryOrFar</code> 返回一个保守的大正值（10 m），语义是「很远、很安全」；但更稳妥的是<strong>让 bbox 覆盖整个可达工作空间</strong>，并加一项「查询越界次数」的统计，越界就报警。</p>
+<h4>5.3 hinge 在 dist = ε 处不可导</h4>
+<p>一阶导数从 <code>-∇d</code> 跳到 0，LM 在边界附近可能来回震荡。表现是轨迹贴着 ε 等值面抖动。</p>
+<p><strong>对策</strong>（可选）：换成 softplus 或二次 hinge：</p>
+<pre><code>err = (max(0, ε - d))²  / (2·σ²)     // 二次，导数连续</code></pre>
+<p>代价是「远处仍有微小残差」，但数值上更稳。</p>
+<h4>5.4 插值因子的开销</h4>
+<p><code>ObstacleSDFFactorGP</code> 每次求值要做一次 GP 插值 + 一次 FK + N 次 SDF 查询。因子数量 = N_step × 1，和一元因子同量级，但<strong>每个因子的成本更高</strong>（FK 是 O(dof²)）。</p>
+<p>实测预估：24 个支撑点 + 24 个插值因子，单次 linearize 从 ~8 ms 涨到 ~15 ms。拖拽场景（LIVE 模式 400 ms 一条轨迹）还能接受。</p>
+<h4>5.5 自碰撞要排除相邻连杆</h4>
+<p><code>SelfCollision.h</code> 的做法是两两连杆算球间距，但<strong>相邻连杆本来就贴着</strong>，必须排除 <code>|i - j| &lt;= 1</code> 的组合，否则永远报碰撞。</p>
+<h4>5.6 Qc 与 obs_sigma 的耦合</h4>
+<p>避障因子会「拽」轨迹，而 GP 先验要求平滑。这两者的权重比决定了轨迹是「绕过去」还是「贴着障碍物擦过去」。</p>
+<p>参考 §4，但<strong>不要只看终点误差</strong>——避障问题的判据是「全程最小间隙」，终点误差在两种情况下都是小的。</p>
+<hr/>
+<h3>6. 验证策略</h3>
+<p>四层，每层独立可跑。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>测试</th><th>验证什么</th><th>判据</th></tr></thead>
+<tbody>
+<tr><td><code>sdf_test</code></td><td>SDF 数值正确性</td><td>随机 1000 点，与解析距离对比，误差 &lt; 1e-6</td></tr>
+<tr><td><code>sphere_fit_test</code></td><td>球模型覆盖率</td><td>所有 mesh 顶点到最近球面距离 &lt; <code>max_gap</code></td></tr>
+<tr><td><code>obstacle_factor_test</code></td><td>因子残差与雅可比</td><td>雅可比 vs 数值差分，相对误差 &lt; 1e-6</td></tr>
+<tr><td><code>collision_check_test</code></td><td>轨迹真的不撞</td><td>用<strong>独立于规划器</strong>的几何检查，全程零穿透</td></tr>
+</tbody></table></div>
+<p><strong>最后一项最关键</strong>：不能用规划器自己的球模型去验证规划结果，那是自证。应该直接用 MuJoCo 的 <code>mj_collision</code> 或者独立的几何求交，对轨迹采样后逐帧检查。</p>
+<hr/>
+<h3>7. 实施顺序</h3>
+<ol><li><strong>修球模型</strong>（前置，<code>SphereFitter</code> + 覆盖率报告）</li><li><strong>建 SDF</strong>（<code>SdfField</code> + <code>SdfBuilder</code>，可与 1 并行）</li><li><strong>移植因子</strong>（<code>hingeLoss</code> + 两个因子，依赖 1、2 的接口）</li><li><strong>调参验证</strong>（<code>obs_eps</code> / <code>obs_sigma</code>，用独立碰撞检测复核）</li></ol>
+<p>第 1、2 步之间没有依赖，可以并行；第 3 步依赖前两步的接口定型；第 4 步必须等前面都完成。</p>
+<hr/>
+<h3>8. 与现有代码的兼容性</h3>
+<ul><li><code>plan()</code> 和 <code>planToPose()</code> 签名不变，新增参数全部有默认值，<code>enable_obstacle = false</code> 时行为与现在完全一致。</li><li>现有 6 个测试不需要改动。</li><li><code>Options::cart_qc_sigma</code> 和 <code>max_joint_vel</code> 的逻辑不受影响。</li><li>避障因子只依赖 <code>ArmModel::sphereCenters()</code>，这是已有接口，不需要改 <code>ArmModel</code>。</li></ul>
+    </div>
+  </section>
+
+  <div class="footer">由会话记录转换生成 · requestId 01a1e90e…d155b2 · 保留原始方案图配色与完整设计文档</div>
+</div>
+</body>
+</html>

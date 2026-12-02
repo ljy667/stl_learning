@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>04_two_view_ba.cpp ↔ 11 个台阶：一份代码对照表</title>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    svg: { fontCache: 'global' },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --panel: #ffffff;
+    --text: #1e1e1c;
+    --muted: #6b6a65;
+    --faint: #9a9890;
+    --line: #e2e0d9;
+    --blue: #185fa5;
+    --blue-bg: #eaf2fb;
+    --teal: #0f6e56;
+    --teal-bg: #e8f5f0;
+    --amber: #854f0b;
+    --amber-bg: #fdf3e2;
+    --code-bg: #f0eee8;
+    --fig-bg: #101218;
+  }
+  html[data-theme="dark"] {
+    --bg: #14151a;
+    --panel: #1b1d24;
+    --text: #e8e7e2;
+    --muted: #a3a19a;
+    --faint: #7a7872;
+    --line: #2c2e36;
+    --blue: #85b7eb;
+    --blue-bg: #12212f;
+    --teal: #5dcaa5;
+    --teal-bg: #0f2420;
+    --amber: #fac775;
+    --amber-bg: #2a2113;
+    --code-bg: #22242c;
+    --fig-bg: #0b0d11;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      --bg: #14151a;
+      --panel: #1b1d24;
+      --text: #e8e7e2;
+      --muted: #a3a19a;
+      --faint: #7a7872;
+      --line: #2c2e36;
+      --blue: #85b7eb;
+      --blue-bg: #12212f;
+      --teal: #5dcaa5;
+      --teal-bg: #0f2420;
+      --amber: #fac775;
+      --amber-bg: #2a2113;
+      --code-bg: #22242c;
+      --fig-bg: #0b0d11;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+                 "PingFang SC", "Hiragino Sans GB", sans-serif;
+    font-size: 15px;
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 96px; }
+
+  header.hero {
+    padding: 64px 0 36px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .kicker {
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.4;
+    font-weight: 600;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  .lede { font-size: 15px; color: var(--muted); margin: 0; max-width: 660px; }
+  .meta {
+    margin-top: 20px;
+    font-size: 12.5px;
+    color: var(--faint);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .theme-btn {
+    position: absolute;
+    top: 64px; right: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: color .15s, border-color .15s;
+  }
+  .theme-btn:hover { color: var(--text); border-color: var(--faint); }
+
+  nav.toc {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 48px;
+  }
+  nav.toc .toc-title {
+    font-size: 12px;
+    letter-spacing: .12em;
+    color: var(--faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc li { margin: 5px 0; }
+  nav.toc a {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color .15s;
+  }
+  nav.toc a:hover { border-bottom-color: var(--blue); }
+  nav.toc .sub { color: var(--muted); font-size: 13.5px; }
+
+  section { margin-bottom: 68px; scroll-margin-top: 24px; }
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h2 .num {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .05em;
+  }
+  h2 + .h2sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 {
+    font-size: 16.5px;
+    font-weight: 600;
+    margin: 38px 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--blue);
+    line-height: 1.5;
+  }
+  p { margin: 0 0 14px; }
+  strong { font-weight: 600; }
+  em { font-style: normal; color: var(--blue); }
+
+  .callout {
+    background: var(--blue-bg);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 22px 0;
+  }
+  .callout.teal { background: var(--teal-bg); border-left-color: var(--teal); }
+  .callout.amber { background: var(--amber-bg); border-left-color: var(--amber); }
+  .callout .label {
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .callout.teal .label { color: var(--teal); }
+  .callout.amber .label { color: var(--amber); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .tbl-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  thead th {
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--muted);
+    border-bottom: 1.5px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--panel); }
+  td code, p code, li code {
+    background: var(--code-bg);
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12.5px;
+  }
+  .ok { color: var(--teal); font-weight: 600; }
+  .no { color: var(--faint); }
+  .mid { color: var(--amber); font-weight: 600; }
+
+  pre {
+    background: var(--fig-bg);
+    color: #d6d5d0;
+    border-radius: 10px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 18px 0;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  pre .cmt { color: #7f8a7a; }
+  pre .key { color: #85b7eb; }
+  pre .val { color: #fac775; }
+
+  figure.fig {
+    margin: 26px 0;
+    background: var(--fig-bg);
+    border-radius: 12px;
+    padding: 20px 18px 14px;
+    border: 1px solid var(--line);
+  }
+  figure.fig svg { display: block; width: 100%; height: auto; }
+  figcaption {
+    font-size: 12.5px;
+    color: #8f8d87;
+    text-align: center;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  ul, ol { margin: 0 0 16px; padding-left: 24px; }
+  li { margin: 6px 0; }
+  hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 40px 0;
+  }
+  .chain {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 13px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+    line-height: 2.1;
+    color: var(--muted);
+    margin: 20px 0;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .chain b { color: var(--text); font-weight: 600; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .theme-btn, nav.toc { display: none; }
+    figure.fig { background: #fff; border: 1px solid #ddd; }
+    pre { background: #f5f5f5; color: #222; }
+    section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <button class="theme-btn" id="themeBtn">切换主题</button>
+  <div class="kicker">SfM 学习笔记 · 代码对照</div>
+  <h1>04_two_view_ba.cpp ↔ 11 个台阶</h1>
+  <p class="lede">
+    前面 11 个台阶是「从零怎么建出重建」的理论地图；04 这份代码是「假设前面建好了，最后怎么拧紧」。
+    它只真正走了台阶 7 和台阶 11，但用「同一张因子图、只改钉死谁」把台阶 7 / 8 / 11 统一在了一起。
+  </p>
+  <div class="meta">
+    <span>主题：三角化 · Bundle Adjustment · Gauge 自由度</span>
+    <span>代码：src/04_two_view_ba.cpp（已编译运行）</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="toc-title">目录</div>
+  <ol>
+    <li><a href="#s1">先摆结论：04 只走了 11 级台阶里的 2 级</a>
+      <div class="sub">台阶地图 · 覆盖关系一眼看清</div>
+    </li>
+    <li><a href="#s2">台阶地图：11 个台阶逐一对照</a>
+      <div class="sub">每个台阶在代码里的位置（或为什么缺席）</div>
+    </li>
+    <li><a href="#s3">台阶 7 落地：三角化的两种解法</a>
+      <div class="sub">讲义最小二乘 ↔ 代码 4×4 DLT · 真值位姿下 3.6 cm</div>
+    </li>
+    <li><a href="#s4">台阶 11 落地：BA 从公式到代码</a>
+      <div class="sub">81 个因子 · 重投影误差 · H/b 累加</div>
+    </li>
+    <li><a href="#s5">统一视角：台阶 7 / 8 / 11 是同一张图</a>
+      <div class="sub">只改「钉死谁」· 全篇最重要的理论对照</div>
+    </li>
+    <li><a href="#s6">Gauge 自由度：讲义的 [I 0] = 代码的紧先验</a>
+      <div class="sub">为什么讲义直接设单位阵，代码却要加因子</div>
+    </li>
+    <li><a href="#s7">缺席的台阶：1–6 与 8–10 去哪了</a>
+      <div class="sub">被真值位姿替代 · 只有两视图没有新图</div>
+    </li>
+    <li><a href="#s8">实测数据：BA 前后对照</a>
+      <div class="sub">位姿误差、点云 RMS、图误差</div>
+    </li>
+  </ol>
+</nav>
+
+<!-- ================================================================== -->
+<section id="s1">
+  <h2><span class="num">01</span>先摆结论：04 只走了 11 级台阶里的 2 级</h2>
+  <p class="h2sub">但它的价值恰恰在于——把这两级和缺席的级之间的关系讲清楚了。</p>
+
+  <p>
+    把前面讲过的 11 个台阶摊开，04 这份代码的位置非常清楚：
+    <strong>台阶 1–6</strong>（两视图求本质矩阵、分解出 $(R,T)$）它没有做，因为位姿是直接合成的真值；
+    <strong>台阶 8–10</strong>（PnP、增量式加入新图）它也没做，因为场景里只有 2 台相机。
+    它真正落地的是<strong>台阶 7（三角化）</strong>和<strong>台阶 11（BA）</strong>。
+  </p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 312" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="11个台阶与demo04覆盖关系图">
+      <text x="340" y="25" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">11 个台阶 × demo 04 的覆盖</text>
+
+      <text x="20" y="53" font-family="sans-serif" font-size="11.5" fill="#9A9890">① 两视图求位姿 · 台阶 1–6（demo 01–03 的领域）</text>
+      <text x="20" y="150" font-family="sans-serif" font-size="11.5" fill="#9A9890">② 三角化 → 增量 → 全局优化 · 台阶 7–11</text>
+
+      <!-- row 1: steps 1-6, gray (absent) -->
+      <g font-family="sans-serif">
+        <rect x="20"  y="62" width="92" height="54" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="122" y="62" width="92" height="54" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="224" y="62" width="92" height="54" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="326" y="62" width="92" height="54" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="428" y="62" width="92" height="54" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="530" y="62" width="92" height="54" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <text x="66"  y="82" text-anchor="middle" font-size="11" fill="#7a7872">台阶 1</text>
+        <text x="168" y="82" text-anchor="middle" font-size="11" fill="#7a7872">台阶 2</text>
+        <text x="270" y="82" text-anchor="middle" font-size="11" fill="#7a7872">台阶 3</text>
+        <text x="372" y="82" text-anchor="middle" font-size="11" fill="#7a7872">台阶 4</text>
+        <text x="474" y="82" text-anchor="middle" font-size="11" fill="#7a7872">台阶 5</text>
+        <text x="576" y="82" text-anchor="middle" font-size="11" fill="#7a7872">台阶 6</text>
+        <text x="66"  y="102" text-anchor="middle" font-size="11.5" fill="#9A9890">丢深度</text>
+        <text x="168" y="102" text-anchor="middle" font-size="11.5" fill="#9A9890">同一点</text>
+        <text x="270" y="102" text-anchor="middle" font-size="11.5" fill="#9A9890">刚体式</text>
+        <text x="372" y="102" text-anchor="middle" font-size="11.5" fill="#9A9890">叉乘杀 T</text>
+        <text x="474" y="102" text-anchor="middle" font-size="11.5" fill="#9A9890">垂直消 λ</text>
+        <text x="576" y="102" text-anchor="middle" font-size="11.5" fill="#9A9890">E = T̂R</text>
+      </g>
+
+      <!-- arrows row1 -->
+      <g stroke="#5a5d64" stroke-width="1.2" fill="none">
+        <path d="M114 89 L120 89"/><path d="M216 89 L222 89"/><path d="M318 89 L324 89"/>
+        <path d="M420 89 L426 89"/><path d="M522 89 L528 89"/>
+      </g>
+
+      <!-- connector down -->
+      <path d="M576 118 L576 138 L66 138 L66 160" fill="none" stroke="#5a5d64" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+      <!-- row 2: steps 7-11 -->
+      <g font-family="sans-serif">
+        <rect x="20"  y="162" width="108" height="60" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="1.3"/>
+        <rect x="142" y="162" width="108" height="60" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="264" y="162" width="108" height="60" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="386" y="162" width="108" height="60" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+        <rect x="508" y="162" width="108" height="60" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="1.3"/>
+
+        <text x="74"  y="183" text-anchor="middle" font-size="11" fill="#9FE1CB">台阶 7</text>
+        <text x="196" y="183" text-anchor="middle" font-size="11" fill="#7a7872">台阶 8</text>
+        <text x="318" y="183" text-anchor="middle" font-size="11" fill="#7a7872">台阶 9</text>
+        <text x="440" y="183" text-anchor="middle" font-size="11" fill="#7a7872">台阶 10</text>
+        <text x="562" y="183" text-anchor="middle" font-size="11" fill="#B5D4F4">台阶 11</text>
+
+        <text x="74"  y="204" text-anchor="middle" font-size="12" font-weight="600" fill="#9FE1CB">三角化</text>
+        <text x="196" y="204" text-anchor="middle" font-size="12" fill="#9A9890">PnP</text>
+        <text x="318" y="204" text-anchor="middle" font-size="12" fill="#9A9890">三角化更多</text>
+        <text x="440" y="204" text-anchor="middle" font-size="12" fill="#9A9890">增量循环</text>
+        <text x="562" y="204" text-anchor="middle" font-size="12" font-weight="600" fill="#B5D4F4">BA 全局</text>
+      </g>
+
+      <!-- arrows row2 -->
+      <g stroke="#888780" stroke-width="1.6" fill="none">
+        <path d="M130 192 L140 192"/>
+        <path d="M252 192 L262 192"/>
+        <path d="M374 192 L384 192"/>
+        <path d="M496 192 L506 192"/>
+      </g>
+
+      <!-- labels under covered steps -->
+      <text x="74"  y="242" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5DCAA5">triangulate()</text>
+      <text x="562" y="242" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#85B7EB">LM + 81 factors</text>
+
+      <!-- legend -->
+      <rect x="20"  y="272" width="13" height="13" rx="3" fill="#085041" stroke="#5DCAA5" stroke-width="1"/>
+      <text x="40"  y="283" font-family="sans-serif" font-size="11.5" fill="#9A9890">04 实现（青 / 蓝）</text>
+      <rect x="210" y="272" width="13" height="13" rx="3" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+      <text x="230" y="283" font-family="sans-serif" font-size="11.5" fill="#9A9890">04 未触及 —— 但理论仍是前置</text>
+    </svg>
+    <figcaption>台阶 1–6 的产物 $(R,T)$ 被代码用「真值位姿」直接给定；台阶 8–10 需要新图加入，而这里只有两视图。真正落地的是台阶 7 与台阶 11。</figcaption>
+  </figure>
+
+  <div class="callout teal">
+    <div class="label">读这份代码的正确姿势</div>
+    <p>
+      不要把它当成「从零做 SfM」——那是台阶 1–11 的全景。
+      把它当成<strong>「台阶 1–10 的产物已经就位，最后一级（BA）怎么拧」</strong>的放大镜。
+      代码第 3 步故意给位姿和点云加扰动，就是模拟前面那些台阶「做不完美」的真实状态。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s2">
+  <h2><span class="num">02</span>台阶地图：11 个台阶逐一对照</h2>
+  <p class="h2sub">每个台阶在代码里的落点，或者它为什么缺席。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>台阶</th><th>理论做了什么</th><th>04 里的对应</th><th>状态</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>拍照 = 丢深度，$\lambda\mathbf{x}$ 只剩方向</td><td><code>cam.project()</code>（第 132–133 行）</td><td class="mid">隐含</td></tr>
+        <tr><td>2</td><td>两台相机拍同一个 3D 点</td><td><code>obs1</code> / <code>obs2</code>（第 121、134 行）</td><td class="ok">✓</td></tr>
+        <tr><td>3</td><td>$\lambda_2\mathbf{x}_2=R\lambda_1\mathbf{x}_1+T$</td><td>无 —— 位姿直接给真值</td><td class="no">缺席</td></tr>
+        <tr><td>4</td><td>两边叉乘 $T$ 消掉平移</td><td>无</td><td class="no">缺席</td></tr>
+        <tr><td>5</td><td>用「法向量 ⊥ 平面」消掉 $\lambda$</td><td>无</td><td class="no">缺席</td></tr>
+        <tr><td>6</td><td>$E=\hat{T}R$，得到 $x_2^TEx_1=0$</td><td>无 —— 不需要求 $E$</td><td class="no">缺席</td></tr>
+        <tr><td><strong>7</strong></td><td>三角化出第一批 3D 点</td><td><code>triangulate()</code> 第 63–90 行 + 第 2 步</td><td class="ok">✓ 核心</td></tr>
+        <tr><td>8</td><td>新图 → PnP → 新相机位姿</td><td>无新图；但「统一视角」提到 resectioning</td><td class="mid">呼应</td></tr>
+        <tr><td>9</td><td>新相机与老相机配对，三角化更多点</td><td>无（只有 2 台相机）</td><td class="no">缺席</td></tr>
+        <tr><td>10</td><td>循环加入所有图（增量式 SfM）</td><td>无</td><td class="no">缺席</td></tr>
+        <tr><td><strong>11</strong></td><td>BA 全局优化所有位姿 + 所有点</td><td>建图第 191–222 行 + LM 第 244 行</td><td class="ok">✓ 核心</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    表里最值得注意的是「缺席」的含义：<strong>不是理论错了，而是这一步的产物被别的东西替代了</strong>。
+    台阶 3–6 的产物 $(R,T)$，在这里由 <code>pose2Truth</code> 直接给出；
+    台阶 8–10 的产物（更多相机和点），在这里根本没有需求。
+  </p>
+</section>
+
+<!-- ================================================================== -->
+<section id="s3">
+  <h2><span class="num">03</span>台阶 7 落地：三角化的两种解法</h2>
+  <p class="h2sub">讲义用的是最小二乘，代码用的是 DLT —— 同一件事的两种写法。</p>
+
+  <h3>讲义台阶 7：解深度 $\lambda$</h3>
+  <p>回到那个熟悉的等式，现在 $R,T$ 已知，只有 $\lambda_1,\lambda_2$ 未知：</p>
+  <p>$$\lambda_2\mathbf{x}_2=R\lambda_1\mathbf{x}_1+T \;\Longrightarrow\;
+     \underbrace{[\mathbf{x}_2,\,-R\mathbf{x}_1]}_{B\,(3\times2)}
+     \begin{bmatrix}\lambda_2\\\lambda_1\end{bmatrix}=T$$</p>
+  <p>超定方程，取最小二乘：</p>
+  <p>$$\lambda=(B^TB)^{-1}B^TT, \qquad \mathbf{X}=\lambda_1\mathbf{x}_1$$</p>
+
+  <h3>代码里的解法：4×4 DLT</h3>
+  <p>
+    代码没有显式求 $\lambda$，而是把三维点当成齐次未知量 $\tilde{\mathbf{X}}=(X,Y,Z,W)^T$，
+    用投影矩阵 $P=K[R^T\mid -R^T\mathbf{t}]$ 写出四行方程：
+  </p>
+  <pre><span class="cmt">// 对每个观测 (u,v)：u·P3 − P1 = 0，v·P3 − P2 = 0</span>
+A.row(0) = x1.x() * P1.row(2) - P1.row(0);
+A.row(1) = x1.y() * P1.row(2) - P1.row(1);
+A.row(2) = x2.x() * P2.row(2) - P2.row(0);
+A.row(3) = x2.y() * P2.row(2) - P2.row(1);
+
+<span class="cmt">// 两台相机共 4 行 → 4×4 齐次方程组 → SVD 最小奇异向量</span>
+Eigen::JacobiSVD&lt;Eigen::Matrix4d&gt; svd(A, Eigen::ComputeFullV);
+<span class="key">const</span> Eigen::Vector4d h = svd.matrixV().col(<span class="val">3</span>);
+<span class="key">return</span> Point3(h.head&lt;3&gt;() / h(<span class="val">3</span>));  <span class="cmt">// 齐次 → 欧氏</span></pre>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th></th><th>讲义台阶 7</th><th>代码 DLT</th></tr></thead>
+      <tbody>
+        <tr><td>未知量</td><td>两个深度 $\lambda_1,\lambda_2$</td><td>齐次点 $\tilde{\mathbf{X}}$ 的 4 个分量</td></tr>
+        <tr><td>方程</td><td>$B\lambda=T$，3 行 2 列</td><td>$A\tilde{\mathbf{X}}=0$，4 行 4 列</td></tr>
+        <tr><td>解法</td><td>$(B^TB)^{-1}B^TT$</td><td>SVD 取最小奇异向量</td></tr>
+        <tr><td>尺度</td><td>$\lambda$ 自带物理单位</td><td>齐次，最后除以 $W$</td></tr>
+        <tr><td>本质</td><td colspan="2" style="text-align:center">都是「两条视线求交」，都要求位姿已知</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout amber">
+    <div class="label">为什么代码不用讲义的公式</div>
+    <p>
+      DLT 形式更对称：<strong>$N$ 台相机就是 $2N$ 行，扩到多视图不用改结构</strong>；
+      而讲义的最小二乘写法绑定了「第一台相机作基准」的特定形式。
+      代价是 DLT 最小化的是代数误差而非重投影误差——这正是台阶 11 的 BA 要来修的东西。
+    </p>
+  </div>
+
+  <div class="callout teal">
+    <div class="label">实测：三角化本身有多准</div>
+    <p>
+      代码第 2 步用<strong>真值位姿</strong>做三角化，40 个点的 RMS 是 <strong>0.0362 m（3.6 cm）</strong>。
+      这印证了台阶 7 的结论：<strong>只要位姿对，三角化就很准</strong>。
+      一旦位姿有误差（第 3 步的扰动），点就会大幅偏离——这就是台阶 11 必须存在的原因。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s4">
+  <h2><span class="num">04</span>台阶 11 落地：BA 从公式到代码</h2>
+  <p class="h2sub">讲义的一个求和式，在代码里变成 81 个因子和一台优化器。</p>
+
+  <h3>讲义台阶 11 的公式</h3>
+  <p>同时调整所有相机位姿和所有 3D 点，让总重投影误差最小：</p>
+  <p>$$\min_{\{R_j,T_j\},\,\{X^i\}}\sum_{j=1}^{N}\sum_{i}\rho\Big(\big\|\mathbf{x}_j^i-\pi(R_j,T_j,X^i)\big\|\Big)$$</p>
+
+  <h3>代码里的逐项映射</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>讲义符号</th><th>代码对象</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>$\mathbf{x}_j^i$（观测）</td><td><code>obs1[i]</code> / <code>obs2[i]</code></td><td>第 132–135 行生成</td></tr>
+        <tr><td>$\pi(\cdot)$（投影）</td><td><code>GenericProjectionFactor</code></td><td>自带相机模型与雅可比</td></tr>
+        <tr><td>$(R_j,T_j)$（位姿变量）</td><td><code>X(1)</code> / <code>X(2)</code></td><td>类型为 <code>Pose3</code></td></tr>
+        <tr><td>$X^i$（点变量）</td><td><code>L(i)</code></td><td>40 个 <code>Point3</code></td></tr>
+        <tr><td>$\rho(\cdot)$（鲁棒核）</td><td><code>Isotropic::Sigma(2, 0.5)</code></td><td>2 维残差，$\sigma=0.5$ 像素</td></tr>
+        <tr><td>$\sum$（求和）</td><td><code>NonlinearFactorGraph</code></td><td>80 个投影 + 1 个先验 = 81</td></tr>
+        <tr><td>求极小值</td><td><code>LevenbergMarquardtOptimizer</code></td><td>第 244 行</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>建图的核心就这一段，每个观测生成一个因子，同时连着「位姿」和「三维点」两个变量：</p>
+  <pre><span class="key">for</span> (<span class="key">int</span> i = <span class="val">0</span>; i &lt; kNumPoints; ++i) {
+  graph.add(GenericProjectionFactor&lt;Pose3, Point3, Cal3_S2&gt;(
+      obs1[i], pixelNoiseModel, X(<span class="val">1</span>), L(i), Kptr));
+  graph.add(GenericProjectionFactor&lt;Pose3, Point3, Cal3_S2&gt;(
+      obs2[i], pixelNoiseModel, X(<span class="val">2</span>), L(i), Kptr));
+}</pre>
+
+  <div class="callout">
+    <div class="label">接上前一份文档：因子怎么变成 $H$ 和 $b$</div>
+    <p>
+      每个 <code>GenericProjectionFactor</code> 的残差是 2 维（<code>Sigma(2, 0.5)</code> 的第一个参数），
+      对应「一个因子 = 2 行方程」。它往 $J$ 里写 2 行，往 $H=\sum J_i^T\Sigma_i^{-1}J_i$ 里加一个块。
+      因为同时连着位姿和点，雅可比有 $2\times6$ 和 $2\times3$ 两段——
+      这就是台阶 11 比台阶 7 / 8 多出来的那一半：<strong>点和位姿在同一个 $H$ 里被一起更新</strong>。
+    </p>
+  </div>
+
+  <p>
+    图误差从 <strong>235238.09</strong> 降到 <strong>19.94</strong>。这个数就是所有因子的加权残差平方和，
+    也就是讲义那个 $\sum\rho(\cdot)$ 的实际数值——优化器在把它往下压。
+  </p>
+</section>
+
+<!-- ================================================================== -->
+<section id="s5">
+  <h2><span class="num">05</span>统一视角：台阶 7 / 8 / 11 是同一张图</h2>
+  <p class="h2sub">这是整份代码最漂亮的理论对照——三个台阶，只是「钉死谁」不同。</p>
+
+  <p>
+    台阶 7（三角化）、台阶 8（PnP）、台阶 11（BA）在讲义里是三个完全不同的算法。
+    但在因子图里，它们是<strong>同一张图、同一个优化器</strong>，区别只在于哪些变量被固定：
+  </p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三种任务同一张因子图">
+      <text x="340" y="24" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">同一张因子图，只改「钉死谁」</text>
+
+      <!-- card 1: triangulation -->
+      <rect x="20" y="44" width="200" height="222" rx="10" fill="#16191f" stroke="#3a3d45" stroke-width="1"/>
+      <text x="120" y="68" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="600" fill="#9FE1CB">台阶 7 · Triangulation</text>
+      <text x="120" y="86" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#7a7872">fix poses + free points</text>
+      <circle cx="72" cy="140" r="19" fill="#2a2c33" stroke="#6b6e76" stroke-width="1.2"/>
+      <text x="72" y="144" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9a9890">X</text>
+      <circle cx="168" cy="140" r="19" fill="#085041" stroke="#5DCAA5" stroke-width="1.5"/>
+      <text x="168" y="144" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">L</text>
+      <path d="M92 140 L148 140" stroke="#888780" stroke-width="1.6"/>
+      <text x="72" y="183" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#7a7872">钉死（灰）</text>
+      <text x="168" y="183" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#5DCAA5">自由（青）</text>
+      <text x="120" y="222" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9a9890">04 的第 2 步</text>
+      <text x="120" y="242" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#7a7872">triangulate() 闭式</text>
+
+      <!-- card 2: PnP -->
+      <rect x="240" y="44" width="200" height="222" rx="10" fill="#16191f" stroke="#3a3d45" stroke-width="1"/>
+      <text x="340" y="68" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="600" fill="#B5D4F4">台阶 8 · Resectioning</text>
+      <text x="340" y="86" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#7a7872">fix points + free pose</text>
+      <circle cx="292" cy="140" r="19" fill="#0C447C" stroke="#85B7EB" stroke-width="1.5"/>
+      <text x="292" y="144" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">X</text>
+      <circle cx="388" cy="140" r="19" fill="#2a2c33" stroke="#6b6e76" stroke-width="1.2"/>
+      <text x="388" y="144" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9a9890">L</text>
+      <path d="M312 140 L368 140" stroke="#888780" stroke-width="1.6"/>
+      <text x="292" y="183" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#85B7EB">自由（蓝）</text>
+      <text x="388" y="183" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#7a7872">钉死（灰）</text>
+      <text x="340" y="222" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9a9890">demo 01–03</text>
+      <text x="340" y="242" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#7a7872">这里只呼应，未实现</text>
+
+      <!-- card 3: BA -->
+      <rect x="460" y="44" width="200" height="222" rx="10" fill="#16191f" stroke="#3a3d45" stroke-width="1"/>
+      <text x="560" y="68" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="600" fill="#FAC775">台阶 11 · Bundle Adjustment</text>
+      <text x="560" y="86" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#7a7872">free both</text>
+      <circle cx="512" cy="140" r="19" fill="#0C447C" stroke="#85B7EB" stroke-width="1.5"/>
+      <text x="512" y="144" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">X</text>
+      <circle cx="608" cy="140" r="19" fill="#085041" stroke="#5DCAA5" stroke-width="1.5"/>
+      <text x="608" y="144" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">L</text>
+      <path d="M532 140 L588 140" stroke="#FAC775" stroke-width="2"/>
+      <text x="512" y="183" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#85B7EB">自由（蓝）</text>
+      <text x="608" y="183" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#5DCAA5">自由（青）</text>
+      <text x="560" y="222" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9a9890">04 的第 5–6 步</text>
+      <text x="560" y="242" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#7a7872">LM 同时优化两者</text>
+    </svg>
+    <figcaption>同一批投影因子，固定不同的变量集合，就得到三个不同的算法。GTSAM 里「钉死」的标准做法不是删变量，而是加一个极紧的先验因子。</figcaption>
+  </figure>
+
+  <p>这一点在最开始的文件头注释里就写明了：</p>
+  <pre><span class="cmt">//   任务                    自由变量        固定的量
+//   ----------------------  --------------  --------------
+//   Resectioning (PnP)      相机位姿        三维点
+//   Triangulation           三维点          相机位姿
+//   Bundle Adjustment       位姿 + 三维点   无
+//
+//   GTSAM 里「钉死某个变量」的标准做法不是删掉它，而是给它加一个
+//   极紧的先验因子（sigma -> 0）。变量还在，但被死死按住不动。</span></pre>
+
+  <div class="callout teal">
+    <div class="label">理论对照的核心</div>
+    <p>
+      讲义把这三个台阶当成三个独立章节，是因为<strong>传统解法不同</strong>
+      （三角化用 DLT、PnP 用 EPnP、BA 用 LM）。
+      因子图把它们统一了：<strong>残差都是 $x-\pi(R,T,X)$，优化器都是 LM，差别只在 $H$ 里包含哪些块</strong>。
+      04 这份代码正是这个统一视角的最佳展示板。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s6">
+  <h2><span class="num">06</span>Gauge 自由度：讲义的 [I 0] = 代码的紧先验</h2>
+  <p class="h2sub">一个容易被忽略、但讲义和代码都特意处理了的细节。</p>
+
+  <p>
+    台阶 7 的讲义最后写着：「不妨假设相机拍第一个视图时的外参 $[R_1,T_1]=[I,0]$」。
+    代码里对应的，是给 <code>X(1)</code> 加的一个极紧先验：
+  </p>
+  <pre><span class="cmt">// 钉住相机 1 作为基准，否则整个重建可以整体平移/旋转（解不唯一）</span>
+graph.add(PriorFactor&lt;Pose3&gt;(X(<span class="val">1</span>), Pose3(),
+                           noiseModel::Isotropic::Sigma(<span class="val">6</span>, <span class="val">1e-6</span>)));</pre>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th></th><th>讲义的做法</th><th>代码的做法</th></tr></thead>
+      <tbody>
+        <tr><td>表述</td><td>「不妨设 $[R_1,T_1]=[I,0]$」</td><td><code>PriorFactor(X(1), Pose3())</code></td></tr>
+        <tr><td>机制</td><td>选坐标系，把基准固定</td><td>加 $\sigma=10^{-6}$ 的先验，几乎不允许偏离</td></tr>
+        <tr><td>本质</td><td colspan="2" style="text-align:center">消除整体位姿的 6 自由度歧义，让 Hessian 可逆</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout amber">
+    <div class="label">为什么必须钉一个</div>
+    <p>
+      如果所有位姿和点都自由，那把整个重建<strong>整体平移或旋转</strong>，所有观测完全不变——
+      解不唯一，Hessian 奇异，优化器不知道往哪走。
+      讲义用「取相机 1 为世界系」一句话带过，因子图则必须显式地把这个约束写成因子，
+      否则 42 个变量的系统没有唯一解。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s7">
+  <h2><span class="num">07</span>缺席的台阶：1–6 与 8–10 去哪了</h2>
+  <p class="h2sub">缺席不等于不重要——它们正是 04 的前提条件。</p>
+
+  <h3>台阶 1–6：被真值位姿替代</h3>
+  <p>
+    这六级台阶的产物是两相机相对位姿 $(R,T)$。04 不需要重新求它，
+    而是直接合成：<code>pose1Truth</code> 为单位位姿，<code>pose2Truth</code> 给一个旋转加平移。
+    换句话说，<strong>它假设台阶 1–6 已经做完了</strong>。
+  </p>
+  <pre><span class="key">const</span> Pose3 pose1Truth = Pose3();  <span class="cmt">// 单位位姿 = 基准</span>
+<span class="key">const</span> Pose3 pose2Truth(Rot3::RzRyRx(<span class="val">0.05</span>, -<span class="val">0.08</span>, <span class="val">0.15</span>),
+                       Point3(<span class="val">1.0</span>, <span class="val">0.10</span>, <span class="val">0.20</span>));</pre>
+
+  <h3>台阶 8–10：只有两视图，没有新图可加</h3>
+  <p>
+    PnP 的前提是「已有一批 3D 点 + 一张新图」。04 的场景里只有两台相机，
+    没有第三张图进来，所以台阶 8–10 整个跳过。
+    不过台阶 8 并没有完全消失——它在「统一视角」里以 resectioning 的名字出现过，
+    而 demo 01–03 正是专门研究它的。
+  </p>
+
+  <div class="callout teal">
+    <div class="label">那「不完美初值」模拟的是什么</div>
+    <p>
+      代码第 3 步给相机 2 的位姿加扰动、给点云加 15 cm 噪声。
+      在真实管线里，<strong>这些误差正是台阶 1–10 每一步积累下来的</strong>：
+      位姿来自两视图分解和 PnP，点来自三角化。
+      04 把它们压缩成「人为加噪声」，从而可以单独观察台阶 11 能把误差压回去多少。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s8">
+  <h2><span class="num">08</span>实测数据：BA 前后对照</h2>
+  <p class="h2sub">下面是实际运行 04_two_view_ba.exe 的输出，不是理论值。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>指标</th><th>BA 前</th><th>BA 后</th><th>变化</th></tr></thead>
+      <tbody>
+        <tr><td>相机 2 平移误差</td><td>0.141421 m</td><td><strong>0.056614 m</strong></td><td class="ok">↓ 60%</td></tr>
+        <tr><td>相机 2 旋转误差</td><td>3.098106°</td><td><strong>0.482398°</strong></td><td class="ok">↓ 84%</td></tr>
+        <tr><td>点云 RMS</td><td>0.252023 m</td><td><strong>0.075346 m</strong></td><td class="ok">↓ 70%</td></tr>
+        <tr><td>图误差（总加权残差）</td><td>235238.09</td><td><strong>19.94</strong></td><td class="ok">↓ 4 个数量级</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    场景配置：40 个三维点、每点 2 个观测、像素噪声 $\sigma=0.5$；
+    因子图 81 个因子（80 投影 + 1 先验）、42 个变量（2 位姿 + 40 点）。
+    用真值位姿做三角化时，点云 RMS 只有 0.0362 m——说明<strong>三角化本身很准，误差主要来自位姿</strong>。
+  </p>
+
+  <div class="callout">
+    <div class="label">注意点云 RMS 的参照系</div>
+    <p>
+      这里点云误差是相对<strong>合成场景的真值点</strong>算的，实际 SfM 里你没有真值可比对。
+      BA 真正最小化的从来不是「点云有多接近真值」，而是「重投影误差有多小」——
+      图误差那一栏（235238 → 19.94）才是优化器实际的目标函数。
+      点云变准是「所有观测同时自洽」带来的副产品。
+    </p>
+  </div>
+
+  <hr>
+
+  <p>
+    <strong>一句话收尾：</strong>
+    11 个台阶讲的是「怎么从两张照片一路建出完整三维结构」；
+    04 这份代码截取了其中两级——台阶 7 把 $(R,T)$ 变成点，台阶 11 把位姿和点一起拧到自洽。
+    它用「同一张因子图、只改钉死谁」把台阶 7 / 8 / 11 统一起来，
+    也用「人为加噪声的初值」替前面那些台阶背了锅，从而让 BA 的作用被单独看清。
+  </p>
+</section>
+
+<footer>
+  <p>配套文件：<code>src/04_two_view_ba.cpp</code> · <code>README.md</code> · <code>docs/factor_vs_projection.html</code></p>
+  <p>公式由 MathJax 渲染（需联网）；主题按钮可切换 跟随系统 / 浅色 / 深色。</p>
+</footer>
+
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn');
+    var root = document.documentElement;
+    var order = ['auto', 'light', 'dark'];
+    var label = { auto: '主题：跟随系统', light: '主题：浅色', dark: '主题：深色' };
+    var saved = null;
+    try { saved = localStorage.getItem('ba-theme'); } catch (e) {}
+    if (saved && order.indexOf(saved) >= 0) {
+      root.setAttribute('data-theme', saved);
+      btn.textContent = label[saved];
+    } else {
+      btn.textContent = label.auto;
+    }
+    btn.addEventListener('click', function () {
+      var cur = root.getAttribute('data-theme') || 'auto';
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      root.setAttribute('data-theme', next);
+      btn.textContent = label[next];
+      try { localStorage.setItem('ba-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

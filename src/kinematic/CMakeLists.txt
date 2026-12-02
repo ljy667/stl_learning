@@ -34,8 +34,14 @@ target_link_libraries(kinematic
 
 # 创建模块
 pybind11_add_module(M20id35_CarDist src/M20id35_CarDist.cpp)
+pybind11_add_module(R1000ia100_FK_IK src/R1000ia100_FK_IK.cpp)
 
-target_link_libraries(M20id35_CarDist
+
+target_link_libraries(M20id35_CarDist 
+    PUBLIC Eigen3::Eigen
+)
+
+target_link_libraries(R1000ia100_FK_IK 
     PUBLIC Eigen3::Eigen
 )
 
@@ -46,3 +52,15 @@ set_target_properties(M20id35_CarDist PROPERTIES
 
 set_target_properties(M20id35_CarDist PROPERTIES
 RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+
+set_target_properties(R1000ia100_FK_IK PROPERTIES
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+set_target_properties(R1000ia100_FK_IK PROPERTIES
+RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+# pybind11 默认会加 ABI 后缀（如 .cp38-win_amd64.pyd），这里强制成 R1000ia100_FK_IK.pyd
+set_target_properties(R1000ia100_FK_IK PROPERTIES
+    SUFFIX ".pyd")

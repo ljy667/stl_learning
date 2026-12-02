@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从零开始理解 SVD 三角化：零空间 · 奇异值 · 条件数</title>
+<style>
+  :root {
+    --ink: #1f2328;
+    --ink-soft: #57606a;
+    --accent: #2f6feb;
+    --accent-soft: #eef4ff;
+    --bg: #f7f7f5;
+    --card: #ffffff;
+    --line: #e3e6ea;
+    --code-bg: #f6f8fa;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    padding: 40px 16px 80px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
+                 "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    font-size: 16.5px;
+    line-height: 1.85;
+    letter-spacing: .01em;
+  }
+  article {
+    max-width: 900px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 56px 60px 64px;
+    box-shadow: 0 1px 3px rgba(16,24,40,.04), 0 12px 32px rgba(16,24,40,.05);
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.35;
+    margin: 0 0 10px;
+    letter-spacing: -.01em;
+  }
+  .subtitle {
+    margin: 0 0 8px;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+  .lead {
+    margin: 26px 0 8px;
+    font-size: 17px;
+    color: #30363d;
+  }
+  h2 {
+    font-size: 22px;
+    line-height: 1.45;
+    margin: 52px 0 18px;
+    padding-left: 14px;
+    border-left: 4px solid var(--accent);
+    letter-spacing: -.005em;
+  }
+  h3 {
+    font-size: 17.5px;
+    margin: 30px 0 10px;
+  }
+  p { margin: 14px 0; }
+  ul, ol { margin: 14px 0; padding-left: 26px; }
+  li { margin: 7px 0; }
+  li > ul, li > ol { margin: 6px 0; }
+  strong { font-weight: 650; color: #0b1220; }
+  em { font-style: normal; color: var(--accent); font-weight: 600; }
+  a { color: var(--accent); }
+  hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 44px 0;
+  }
+  blockquote {
+    margin: 22px 0;
+    padding: 14px 20px;
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    color: #1a2b52;
+  }
+  blockquote p { margin: 6px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 22px 0;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  caption {
+    caption-side: bottom;
+    padding-top: 8px;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 9px 14px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f0f3f7; font-weight: 650; }
+  tbody tr:nth-child(even) { background: #fafbfc; }
+  code {
+    font-family: "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+    font-size: .92em;
+    background: #eef0f3;
+    padding: 2px 6px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+  pre {
+    margin: 20px 0;
+    padding: 16px 18px;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow-x: auto;
+    line-height: 1.62;
+    font-size: 13.5px;
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    white-space: pre;
+  }
+  .note {
+    margin: 24px 0;
+    padding: 14px 18px;
+    background: #fffbea;
+    border: 1px solid #f0e2b6;
+    border-radius: 8px;
+    font-size: 15.5px;
+  }
+  .toc {
+    margin: 30px 0 10px;
+    padding: 20px 26px;
+    background: #fafbfc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  .toc-title {
+    font-weight: 650;
+    margin: 0 0 10px;
+    font-size: 14px;
+    letter-spacing: .06em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+  .toc ol { margin: 0; padding-left: 22px; }
+  .toc li { margin: 5px 0; }
+  .toc a { text-decoration: none; color: #30363d; }
+  .toc a:hover { color: var(--accent); text-decoration: underline; }
+  .arrow-chain {
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+  .vmatrix td:last-child { background: var(--accent-soft); font-weight: 650; }
+  @media (max-width: 720px) {
+    body { padding: 16px 8px 40px; font-size: 16px; }
+    article { padding: 32px 22px 40px; border-radius: 8px; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 19px; margin-top: 40px; }
+    table { font-size: 14px; }
+    th, td { padding: 7px 9px; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { border: 0; box-shadow: none; padding: 0; max-width: none; }
+    h2 { page-break-after: avoid; }
+    pre, table, blockquote { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<article>
+
+<h1>从零开始理解 SVD 三角化</h1>
+<p class="subtitle">零空间 · 方向 · 条件数 · 本征问题 · 超定 · 最小奇异方向</p>
+
+<p class="lead">先忘掉三角化，我们看一个 2×2 的矩阵。</p>
+
+<pre><code>A = [ 1   0 ]
+    [ 0   0 ]</code></pre>
+
+<p>它做的事是：把任意向量 <code>(x, y)</code> 变成 <code>(x, 0)</code>。</p>
+
+<pre><code>A · (3, 5) = (3, 0)
+A · (0, 7) = (0, 0)      ← 注意这个！</code></pre>
+
+<p>几何上，这就是<strong>把整个平面垂直投影到 x 轴上</strong>。记住这个画面，下面每个名词我都从它讲起。</p>
+
+<div class="toc">
+  <p class="toc-title">目录</p>
+  <ol>
+    <li><a href="#s1">矩阵 = 变换（一切的起点）</a></li>
+    <li><a href="#s2">方向：只问"朝哪"，不问"多长"</a></li>
+    <li><a href="#s3">零空间：被压成 0 的那些方向</a></li>
+    <li><a href="#s4">本征问题：方向不变、只改长度的那些方向</a></li>
+    <li><a href="#s5">SVD：给任何矩阵用的"拉伸说明书"</a></li>
+    <li><a href="#s6">手算一遍：A = [[1,1],[1,1]]</a></li>
+    <li><a href="#s7">最小奇异方向：现实世界里的零空间</a></li>
+    <li><a href="#s8">h 到底是什么，为什么除以 h(3)</a></li>
+    <li><a href="#s9">SVD 是如何求出 h 的</a></li>
+    <li><a href="#s10">超定：方程太多，没有完美解</a></li>
+    <li><a href="#s11">条件数：这个答案有多可信</a></li>
+    <li><a href="#s12">一条链把它们串起来</a></li>
+    <li><a href="#s13">动手验证</a></li>
+  </ol>
+</div>
+
+<hr>
+
+<h2 id="s1">1. 矩阵 = 变换（一切的起点）</h2>
+
+<p>不要背"矩阵是数字方阵"。把它看成一个<strong>动作</strong>：把输入向量变成输出向量。</p>
+
+<ul>
+  <li><code>A</code> 把 <code>(3,5)</code> 变成 <code>(3,0)</code>：长度变了，方向也变了。</li>
+  <li><code>A</code> 把 <code>(0,7)</code> 变成 <code>(0,0)</code>：<strong>直接压没了</strong>。</li>
+</ul>
+
+<p>"压没"这个词是理解后面所有概念的关键。</p>
+
+<hr>
+
+<h2 id="s2">2. 方向：只问"朝哪"，不问"多长"</h2>
+
+<p>向量 <code>(2, 4)</code> 和 <code>(1, 2)</code> 长度不同，但<strong>方向相同</strong>——它们在同一条射线上。把向量除以自己的长度得到"单位向量"，就只剩下方向信息了。</p>
+
+<p>为什么三角化里在乎方向？因为齐次坐标 <code>(X, Y, Z, W)</code> 和 <code>(2X, 2Y, 2Z, 2W)</code> 表示<strong>同一个三维点</strong>。所以：</p>
+
+<blockquote>
+  <p>在齐次坐标里，"一个点" 就是 "一个方向"。</p>
+</blockquote>
+
+<p>这也解释了为什么 SVD 给出的 <code>v_4</code> 天生长度是 1（它返回的就是单位向量），以及为什么最后要 <code>h / h(3)</code>——那一步是把"方向"还原成"W=1 的具体表示"。</p>
+
+<hr>
+
+<h2 id="s3">3. 零空间：被压成 0 的那些方向</h2>
+
+<p>回到 <code>A</code>。哪些向量被它压成了 0？</p>
+
+<p>答案是所有 <code>(0, y)</code> 形式的向量——也就是<strong>整个 y 轴</strong>。</p>
+
+<p>这个集合就叫 <code>A</code> 的<strong>零空间</strong>（null space）：</p>
+
+<pre><code>零空间 = { x : A x = 0 } = "被 A 完全压扁的所有方向"</code></pre>
+
+<ul>
+  <li>y 轴方向被压成一点 → y 轴是零空间。</li>
+  <li>x 轴方向没被压（<code>(1,0)</code> 还是 <code>(1,0)</code>）→ 不在零空间里。</li>
+</ul>
+
+<p><strong>"矩阵奇异（singular）"就是这个意思：它有东西被压没了。</strong> 它的行列式 = 0，因为面积（二维）被压成了线段（一维），体积信息丢了，所以不可逆——你没法从影子反推回原来的东西。</p>
+
+<p>现在你再看三角化：<code>A</code> 是 4×4，作用是"把三维点候选映射到四个平面的违背程度"。而我们要找的那个真正的三维点，恰好是<strong>让 <code>A X = 0</code> 的方向</strong>——也就是<strong>被 A 压没的那个方向</strong>。</p>
+
+<blockquote>
+  <p>所以"求零空间"不是抽象的代数操作，它的字面意思就是：<strong>找出这个变换压不动的那个方向</strong>。</p>
+</blockquote>
+
+<hr>
+
+<h2 id="s4">4. 本征问题：方向不变、只改长度的那些方向</h2>
+
+<p>大部分向量被 <code>A</code> 作用后，方向会拐弯。有没有<strong>方向不变、只是变长变短</strong>的？</p>
+
+<p>对我们的 <code>A</code>：</p>
+
+<pre><code>A · (1, 0) = (1, 0)     ← 方向不变，长度 ×1
+A · (0, 1) = (0, 0)     ← 方向不变，长度 ×0</code></pre>
+
+<p>这就是<strong>本征向量</strong>：<code>A x = λ x</code>，<code>λ</code> 叫本征值（拉伸倍数）。x 轴拉伸 1 倍，y 轴拉伸 0 倍。</p>
+
+<p>看清这个特例：</p>
+
+<pre><code>λ = 0 时的本征向量  ==  零空间里的向量</code></pre>
+
+<p><strong>零空间就是"本征值等于 0 的那部分本征向量"。</strong> 两个词说的是同一件事的两个侧面：一个从"被压扁"的角度说，一个从"拉伸倍数"的角度说。</p>
+
+<p>（这也是为什么理论上可以用 <code>AᵀA</code> 的最小本征向量来解三角化——但正如上次说的，那样条件数会平方，精度变差，所以实践中用 SVD。）</p>
+
+<hr>
+
+<h2 id="s5">5. SVD：给任何矩阵用的"拉伸说明书"</h2>
+
+<p>本征分解要求矩阵是<strong>方阵</strong>，而且不一定总有足够多的本征向量。SVD 是它的推广版，适用于<strong>任意形状</strong>的矩阵：</p>
+
+<blockquote>
+  <p>任何矩阵 = 旋转 × 沿坐标轴拉伸 × 旋转</p>
+</blockquote>
+
+<p>拉伸的倍数叫<strong>奇异值</strong> <code>σ</code>，一定 ≥ 0，按从大到小排序。对应被拉伸的那些方向叫<strong>奇异向量</strong>。</p>
+
+<p>对 <code>A</code>：</p>
+
+<pre><code>σ1 = 1,  σ2 = 0</code></pre>
+
+<p>第二个奇异值正好是 <strong>0</strong> —— 零空间出现了，因为有个方向被拉伸了 0 倍（= 压扁了）。</p>
+
+<p><strong>这就是"SVD 求零空间"的全部秘密：找奇异值为 0 的那个方向。</strong></p>
+
+<hr>
+
+<h2 id="s6">6. 手算一遍：A = [[1,1],[1,1]]</h2>
+
+<p>上一节是结论。这一节我们换一个<strong>只有 4 个数字</strong>的矩阵，把整个过程手算一遍——4×4 看不清的东西，2×2 全都能看清。</p>
+
+<pre><code>A = [ 1   1 ]
+    [ 1   1 ]</code></pre>
+
+<h3>第 0 步：这个矩阵在干什么？</h3>
+
+<p>拿平面上的<strong>单位圆</strong>（所有长度为 1 的箭头），看它们被 <code>A</code> 变成什么。任取圆上一点 <code>(cosθ, sinθ)</code>，乘一下：</p>
+
+<pre><code>A · (cosθ, sinθ) = (cosθ + sinθ, cosθ + sinθ)</code></pre>
+
+<p>两个分量<strong>永远相等</strong>，所以结果永远落在 45° 那条对角线上：</p>
+
+<pre><code>   圆                          一条线段
+   ╭───╮                    ╱
+  │  ●  │      ──A──►      ╱        ← 所有点都被压到这条线上
+   ╰───╯                 ╱</code></pre>
+
+<p><strong>整个圆被压成了一条线段。</strong> 这就是「奇异矩阵」：有东西被压没了，信息不可逆。</p>
+
+<h3>第 1 步：SVD 说，这个动作 = 三步</h3>
+
+<pre><code>A = U · Σ · Vᵀ</code></pre>
+
+<p>矩阵乘法<strong>从右往左</strong>作用。对一个向量 <code>x</code>，顺序是：</p>
+
+<pre><code>x  ──Vᵀ──►  ──Σ──►  ──U──►  Ax
+   ①旋转     ②拉伸     ③旋转</code></pre>
+
+<p><strong>① Vᵀ 旋转——负责「摆正」。</strong> 这个例子里 Vᵀ 是转 -45°，作用只有一个：<strong>把两个特殊方向转到坐标轴上</strong>。</p>
+
+<ul>
+  <li>方向 <code>v1 = (0.707, 0.707)</code>（45°）→ 被转到 <code>(1, 0)</code>（x 轴）</li>
+  <li>方向 <code>v2 = (0.707, -0.707)</code>（-45°）→ 被转到 <code>(0, 1)</code>（y 轴）</li>
+</ul>
+
+<p>为什么非要摆正？因为<strong>只有在坐标轴上，「拉伸」才是简单的「乘一个数」</strong>；斜着的方向想拉伸，得先分解，很麻烦。</p>
+
+<p><strong>② Σ 拉伸——负责「压」。</strong></p>
+
+<pre><code>Σ = [ 2   0 ]      x 方向 ×2
+    [ 0   0 ]      y 方向 ×0   ← 就是这里，把东西压没了</code></pre>
+
+<p><strong>③ U 旋转——负责「摆回去」。</strong> 拉伸完的方向还躺在坐标轴上，得转回原来的方位。这里的 U 正好也是转 +45°。</p>
+
+<h3>第 2 步：走一遍全流程</h3>
+
+<p>拿 <code>v1 = (0.707, 0.707)</code> 走一遍：</p>
+
+<pre><code>v1 = (0.707, 0.707)
+  │
+  │  ① Vᵀ 转 -45°   → 摆到 x 轴上
+  ▼
+(1, 0)
+  │
+  │  ② Σ 拉伸：x 方向 ×2，y 方向 ×0
+  ▼
+(2, 0)
+  │
+  │  ③ U 转 +45°    → 摆回去
+  ▼
+(1.414, 1.414)   =  2 × (0.707, 0.707)  =  2 × u1</code></pre>
+
+<p>写成公式：</p>
+
+<pre><code>A · v1 = σ1 · u1        σ1 = 2，u1 = v1</code></pre>
+
+<p>再拿 <code>v2 = (0.707, -0.707)</code> 走一遍：</p>
+
+<pre><code>v2 → ① 摆正 → (0, 1) → ② y 方向 ×0 → (0, 0) → ③ 转回去 → (0, 0)
+
+A · v2 = 0 = σ2 · u2       σ2 = 0</code></pre>
+
+<p><strong><code>v2</code> 这个方向被彻底压没了。</strong></p>
+
+<h3>第 3 步：A v_i = σ_i u_i 到底在说什么</h3>
+
+<p>它就是上面三段流程的<strong>浓缩写法</strong>：</p>
+
+<pre><code>v_i  ──摆正──►  e_i  ──拉伸──►  σ_i · e_i  ──转回──►  σ_i · u_i</code></pre>
+
+<ul>
+  <li><code>v_i</code>：<strong>输入</strong>方向（摆正前的方位）</li>
+  <li><code>u_i</code>：<strong>输出</strong>方向（转回后的方位）</li>
+  <li><code>σ_i</code>：中间的<strong>拉伸倍数</strong></li>
+</ul>
+
+<p>而这三样东西，SVD 一次性全给你：</p>
+
+<pre><code>U 的列    = u1, u2, ...
+Σ 对角线  = σ1, σ2, ...
+V 的列    = v1, v2, ...</code></pre>
+
+<p><strong>SVD 没有在解题，它只是把「矩阵干了什么」翻译成「三个我能理解的动作」。</strong></p>
+
+<h3>第 4 步：为什么 v2 就是答案</h3>
+
+<p>因为 <code>A · v2 = 0</code>：</p>
+
+<ul>
+  <li><code>A</code> 把 <code>v2</code> 压成 0</li>
+  <li>所以 <code>v2</code> 在<strong>零空间</strong>里</li>
+  <li>而 <code>v2</code> 是 <code>V</code> 的<strong>最后一列</strong></li>
+</ul>
+
+<p>而且 <code>σ</code> 是<strong>从大到小排序</strong>的，<code>σ2 = 0</code> 自动排在最后。所以：</p>
+
+<blockquote>
+  <p><strong>不管矩阵多大，V 的最后一列永远对应最小的拉伸倍数。最小的那个如果接近 0，最后一列就是零空间。</strong></p>
+</blockquote>
+
+<p>这就是「直接读最后一列」的意思——不需要任何额外判断，因为 SVD 已经排好序了。</p>
+
+<h3>第 5 步：平移到你的 4×4</h3>
+
+<p>完全相同，只是把「2 个方向」换成「4 个方向」：</p>
+
+<table>
+  <thead>
+    <tr><th></th><th>2×2 例子</th><th>你的 4×4</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>方向个数</td><td>2</td><td>4</td></tr>
+    <tr><td>拉伸倍数</td><td><code>σ = (2, 0)</code></td><td><code>σ = (824, 757, 316, 0)</code></td></tr>
+    <tr><td>被压没的是</td><td>第 2 个方向 <code>v2</code></td><td>第 <strong>4</strong> 个方向 <code>v4</code></td></tr>
+    <tr><td>零空间</td><td><code>v2</code></td><td><code>v4 = h</code></td></tr>
+    <tr><td>代码怎么写</td><td><code>V.col(1)</code></td><td><code>V.col(3)</code></td></tr>
+  </tbody>
+</table>
+
+<p>建议真的动手算一遍：拿张纸画个圆，把 <code>(0.707, 0.707)</code> 和 <code>(0.707, -0.707)</code> 两个点分别乘 <code>A</code>。<strong>两个点算完，<code>σ1 = 2</code>、<code>σ2 = 0</code>、<code>v2</code> 是零空间，这三件事就全都懂了。</strong></p>
+
+<hr>
+
+<h2 id="s7">7. 最小奇异方向：现实世界里的零空间</h2>
+
+<p>现在把 <code>A</code> 稍微改一点，模拟"有噪声"：</p>
+
+<pre><code>A = [ 1   0     ]
+    [ 0   0.001 ]</code></pre>
+
+<p>这个矩阵把 y 方向拉伸 0.001 倍 —— 几乎压扁了，但<strong>没有完全压扁</strong>。</p>
+
+<ul>
+  <li>现在 <code>A x = 0</code> 只有唯一解 <code>x = 0</code>（平凡解），齐次方程"失效"了。</li>
+  <li><code>σ</code> 变成 <code>1</code> 和 <code>0.001</code>。零空间严格来说不存在了。</li>
+</ul>
+
+<p>那怎么办？SVD 还能给出<strong>拉伸得最少的那个方向</strong>（这里是 y 轴）。它虽然不是真零空间，但它是<strong>最接近被压扁的方向</strong>——在我们"只能挑一个方向"的时候，这是唯一合理的选择。</p>
+
+<blockquote>
+  <p>无噪声：<code>σ_min = 0</code>，那个方向真的被压没了 → 精确零空间。</p>
+  <p>有噪声：<code>σ_min = 0.001</code>，那个方向被压得最扁 → <strong>最小奇异方向</strong>，当作近似零空间。</p>
+</blockquote>
+
+<p>你的三角化代码永远活在第二种情况里。<code>svd.matrixV().col(3)</code> 拿的就是这个"被压得最扁的方向"。</p>
+
+<hr>
+
+<h2 id="s8">8. h 到底是什么，为什么除以 h(3)</h2>
+
+<p>一句话：<code>h</code> 是 4 个数，但<strong>它里面只有 1 个三维点，不是 4 个坐标</strong>。</p>
+
+<ul>
+  <li><code>h[0], h[1], h[2]</code>：<strong>被缩放过</strong>的 X、Y、Z</li>
+  <li><code>h[3]</code>：<strong>缩放倍数</strong>（也就是分母）</li>
+</ul>
+
+<p>真实坐标是 <code>h[0]/h[3]</code>、<code>h[1]/h[3]</code>、<code>h[2]/h[3]</code>。这就是<strong>齐次坐标</strong>：把一个点存成「比例关系」，而不是「具体数值」。</p>
+
+<h3>为什么非要用 4 个数</h3>
+
+<p>因为相机投影里有除法：</p>
+
+<pre><code>x = P X     ← 矩阵乘法，能做
+u = x / z   ← 除以深度，矩阵做不了</code></pre>
+
+<p>矩阵乘法只能乘、不能除。齐次坐标的技巧就是：<strong>把「要除的那个东西」单独存成第 4 个数，把除法推迟到最后再做一次</strong>。于是整条 <code>A X = 0</code> 全是线性的，只在最后 <code>h / h(3)</code> 那里做唯一一次除法。</p>
+
+<h3>类比：配方比例</h3>
+
+<p>浓度 4:6:8 兑 2 份水，和 2:3:4 兑 1 份水，是<strong>同一杯饮料</strong>：</p>
+
+<ul>
+  <li><code>h = (4, 6, 8, 2)</code> → 除以 2 → <code>(2, 3, 4, 1)</code> → 前三个数 → <code>(2, 3, 4)</code></li>
+  <li><code>h = (2, 3, 4, 1)</code> → 除以 1 → <code>(2, 3, 4, 1)</code> → 同样 → <code>(2, 3, 4)</code></li>
+</ul>
+
+<p>或者用单位换算：(4米, 6米, 8米) 和 (400厘米, 600厘米, 800厘米) 是同一个位置，<code>W</code> 就是「我用什么单位」。</p>
+
+<h3>真实跑出来的数字</h3>
+
+<pre><code>奇异值 σ = [824.2349, 757.1296, 315.8596, 0.0000]   ← σ4 ≈ 0
+‖A h‖ = 5.86e-14                                    ← h 确实在零空间里
+
+h（SVD 给出的）= [-0.1796, -0.3592, -0.8980, -0.1796]</code></pre>
+
+<p>真值是 <code>(1, 2, 5, 1)</code>，SVD 给的是 <code>(-0.1796, -0.3592, -0.8980, -0.1796)</code>——两者<strong>差一个 -0.1796 的倍数</strong>，在 4 维空间里指向<strong>同一条过原点的直线</strong>。而「一个三维点」在这条直线上<strong>任何一点</strong>都可以代表它。</p>
+
+<pre><code>h / h[3] = (-0.1796/-0.1796, -0.3592/-0.1796, -0.8980/-0.1796, ...) = (1, 2, 5, 1)
+                                                          ↑ 前三个就是坐标</code></pre>
+
+<p><code>h.head&lt;3&gt;() / h(3)</code> 就是 <code>(1, 2, 5)</code>，和真值一模一样。</p>
+
+<h3>为什么 SVD 不直接给 W = 1</h3>
+
+<p>因为 SVD 只知道一件事：「这个方向被压得最扁」。它不知道人类约定的「W 要等于 1」。它返回的是<strong>单位长度</strong>的向量（<code>‖h‖ = 1</code>），这个约束和 W = 1 毫无关系，所以 W 落到什么值纯属运气——这里正好是 -0.18。</p>
+
+<p><strong>这个除法不是可选的清理步骤，它是必需的</strong>，就像把「4:6:8 兑 2 份水」化简成「2:3:4 兑 1 份水」。</p>
+
+<h3>除以任何倍数都是同一个点</h3>
+
+<table>
+  <thead>
+    <tr><th>乘的倍数 k</th><th>k × h[3]</th><th>除以 W 后的坐标</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>0.5</td><td>-0.0898</td><td>(1, 2, 5)</td></tr>
+    <tr><td>1.0</td><td>-0.1796</td><td>(1, 2, 5)</td></tr>
+    <tr><td>2.0</td><td>-0.3592</td><td>(1, 2, 5)</td></tr>
+    <tr><td><strong>-3.0</strong></td><td>0.5388</td><td>(1, 2, 5)</td></tr>
+    <tr><td>0.0001</td><td>-1.8e-05</td><td>(1, 2, 5)</td></tr>
+  </tbody>
+</table>
+
+<p><strong>无论乘什么倍数，除以 W 后都回到同一个三维点。</strong> 这证明了「h 和 λh 是同一个点」，也证明了那一行除法在做什么：<strong>把比例表示还原成 W = 1 的标准表示</strong>。</p>
+
+<h3>关于 h[3] 的三个坑</h3>
+
+<p><strong>1. 负数没问题。</strong> 上面 <code>h[3] = -0.1796</code>，除以负数把整个向量翻号，结果 <code>(1, 2, 5)</code> 三个坐标都是正的。所以<strong>符号会自动被除法修正</strong>，你不用管 SVD 给的是 <code>h</code> 还是 <code>-h</code>。</p>
+
+<p><strong>2. 接近 0 = 点在无穷远。</strong> 这就是必须检查的原因：</p>
+
+<pre><code>W = 1e-9 时:  (-1.8e+08, -3.6e+08, -9.0e+08)   ← 坐标爆炸</code></pre>
+
+<p>这表示两条射线<strong>平行</strong>，那个「交点」在无穷远处（比如相机正对着远处的地平线）。此时除法在数学上没意义，代码必须拦截：</p>
+
+<pre><code>if (std::abs(h(3)) &lt; 1e-9) return std::nullopt;   // 退化，不是有效点</code></pre>
+
+<p><strong>3. W 恰好为 0 是合法的。</strong> 它表示一个<strong>方向</strong>（无穷远点），在投影几何里是合法对象，只是不能还原成有限的三维坐标。</p>
+
+<h3>回到你的代码，逐字翻译</h3>
+
+<pre><code>const Eigen::Vector4d h = svd.matrixV().col(3);  // 4 个数的"比例表示"，最后一个是分母
+std::cout &lt;&lt; h.transpose();                      // 看到的是 (Xc, Yc, Zc, Wc)，不是坐标！
+
+return Point3(h.head&lt;3&gt;() / h(3));               // 前三个数 ÷ 分母 → 真正的 (X,Y,Z)
+//             ↑ 取第 0,1,2 个       ↑ 取第 3 个（第 4 个数，Eigen 下标从 0 开始）</code></pre>
+
+<h3>二维版对照（更容易建立直觉）</h3>
+
+<p>平面上一个点用齐次坐标表示是 <code>(x, y, 1)</code>。如果别人给你 <code>(6, 9, 3)</code>：</p>
+
+<pre><code>6 / 3 = 2
+9 / 3 = 3
+
+所以点是 (2, 3)</code></pre>
+
+<p>你代码里的操作<strong>一模一样</strong>：<code>h.head&lt;3&gt;() / h(3)</code> 就是「前三个 ÷ 第四个」。</p>
+
+<blockquote>
+  <p><strong>h 不是「四个坐标」，而是「一个三维点，只不过它目前是比例形式」；除以 <code>h(3)</code> 就是「把比例形式换算成实际坐标」，就像 4:6:8 兑 2 份水 ≡ 2:3:4 兑 1 份水。</strong></p>
+</blockquote>
+
+<hr>
+
+<h2 id="s9">9. SVD 是如何求出 h 的</h2>
+
+<p>先纠正一个最容易卡住的误解：<strong>SVD 不是「解方程」，是「矩阵分解」</strong>。它不对 <code>A X = 0</code> 做任何消元或求逆，它只是把 <code>A</code> 拆成三个矩阵；<code>h</code> 只是拆出来的副产品。</p>
+
+<p>（拆法就是第 6 节手算的那个 <code>A = U Σ Vᵀ</code>。这一节只说「怎么从拆开的结果里把 h 读出来」。）</p>
+
+<h3>读出来的依据：一个恒等式</h3>
+
+<p>SVD 的定义保证，对每一对 <code>(u_i, v_i)</code>：</p>
+
+<pre><code>A · v_i = σ_i · u_i</code></pre>
+
+<p>它说的是：输入方向 <code>v_i</code> 经过 <code>A</code> 后方向变成 <code>u_i</code>，长度乘以 <code>σ_i</code>。</p>
+
+<p>现在令 <code>i</code> 取最后一个：</p>
+
+<pre><code>A · v_4 = σ_4 · u_4</code></pre>
+
+<p>如果 <code>σ_4 = 0</code>，那么 <strong><code>A · v_4 = 0</code></strong>，这就是零空间。</p>
+
+<p>而 <code>σ</code> 已经<strong>按从大到小排好序</strong>，所以「最小的拉伸倍数」一定在最后，<code>v_4</code> 就是被压得最扁的那个方向。<strong>不需要判断、不需要搜索，直接读最后一列就行。</strong></p>
+
+<h3>用真实数字逐行验证</h3>
+
+<p>用同一组数据（真值点 <code>(1, 2, 5)</code>，两个相机）跑出来的结果：</p>
+
+<pre><code>奇异值 σ = [824.23, 757.13, 315.86, 0.0000]</code></pre>
+
+<table>
+  <thead>
+    <tr><th>i</th><th>σᵢ</th><th>‖A vᵢ‖</th><th>‖A vᵢ − σᵢuᵢ‖</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>0</td><td>824.23</td><td>8.24e+02</td><td>1.2e-13</td></tr>
+    <tr><td>1</td><td>757.13</td><td>7.57e+02</td><td>1.8e-13</td></tr>
+    <tr><td>2</td><td>315.86</td><td>3.16e+02</td><td>1.9e-13</td></tr>
+    <tr><td><strong>3</strong></td><td><strong>0.0000</strong></td><td><strong>5.9e-14</strong></td><td>5.9e-14</td></tr>
+  </tbody>
+</table>
+
+<p>前三行：<code>‖A vᵢ‖</code> 正好等于 <code>σᵢ</code>，等式完全成立。<br>
+第四行：<strong><code>‖A v_4‖</code> 只有 5.9e-14 ≈ 0</strong>，也就是零向量。</p>
+
+<p>而 <code>v_4</code> 就是 <code>h = [-0.1796, -0.3592, -0.8980, -0.1796]</code>。除以 <code>v_4[3]</code> 得 <code>(1, 2, 5, 1)</code>，<strong>和真值一模一样</strong>。</p>
+
+<p>所以 <code>svd.matrixV().col(3)</code> 这一行的意思是：</p>
+
+<blockquote>
+  <p><strong>取 V 里和最小奇异值配对的那一列。</strong></p>
+</blockquote>
+
+<p>（<code>col(3)</code> 里的 3 是 Eigen 从 0 开始的下标，所以它是<strong>第 4 列</strong>；4×4 矩阵有 0、1、2、3 四列。）</p>
+
+<h3>V 长什么样</h3>
+
+<p>完整的 <code>V</code>（每列一个方向）：</p>
+
+<table class="vmatrix">
+  <thead>
+    <tr><th></th><th>col 0</th><th>col 1</th><th>col 2</th><th>col 3 ← 就是 h</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>v[0]</td><td>0.8090</td><td>-0.2659</td><td>-0.4924</td><td>-0.1796</td></tr>
+    <tr><td>v[1]</td><td>0.2884</td><td>0.8779</td><td>0.1308</td><td>-0.3592</td></tr>
+    <tr><td>v[2]</td><td>-0.1814</td><td>-0.3396</td><td>0.2129</td><td>-0.8980</td></tr>
+    <tr><td>v[3]</td><td>-0.4789</td><td>0.2081</td><td>-0.8337</td><td>-0.1796</td></tr>
+  </tbody>
+</table>
+
+<p>最后一列（蓝色）就是 <code>h</code>。前三个方向和它无关。</p>
+
+<h3>为什么是 V 不是 U</h3>
+
+<p>因为 <code>h</code> 是<strong>输入</strong>——是空间里的那个点。而 <code>u_4</code> 是它经过 <code>A</code> 之后的<strong>输出</strong>，两者根本不在同一个地方。</p>
+
+<p>严格的依据是：</p>
+
+<pre><code>AᵀA = V · Σ² · Vᵀ</code></pre>
+
+<p>这说明 <strong>V 的列其实是 <code>AᵀA</code> 的本征向量</strong>，对应本征值 <code>σ²</code>。实际算一下 <code>Vᵀ(AᵀA)V</code>，会得到一个对角矩阵：</p>
+
+<pre><code>[679363    0       0      0   ]   ← σ1²
+[   0    573245     0      0   ]   ← σ2²
+[   0       0     99767     0   ]   ← σ3²
+[   0       0       0       0   ]   ← σ4² = 0，就是零空间方向</code></pre>
+
+<p>所以「零空间」就是 <code>AᵀA</code> 里本征值为 0 的那个本征向量。SVD 只是用数值上更稳妥的方式求出它，不去显式构造 <code>AᵀA</code>（那样条件数会平方）。</p>
+
+<h3>计算机具体怎么算出这个分解</h3>
+
+<p>以 Eigen 的 <code>JacobiSVD</code> 为例，名字已经说明了方法——<strong>Jacobi 旋转</strong>，反复执行下面三步：</p>
+
+<ol>
+  <li>挑出两列（比如第 1 列和第 3 列）。</li>
+  <li>算一个旋转角，使旋转后这两列的内积变成 0（这是一个 2×2 小问题，有闭式解）。</li>
+  <li>对 <code>A</code> 的<strong>列</strong>做这个旋转；同时把同样的旋转记录进 <code>V</code>。</li>
+  <li>换一对列，重复；全部列对扫完一轮，再扫一轮……</li>
+</ol>
+
+<p><strong>收敛后</strong>：</p>
+
+<ul>
+  <li>每列的长度 = <code>σ</code>（因为列都垂直了，矩阵变成 <code>U · Σ</code>）</li>
+  <li>每列的方向归一化 = <code>U</code></li>
+  <li>累积下来的所有旋转 = <code>V</code></li>
+</ul>
+
+<p>对 4×4 矩阵，一轮有 6 对列，通常几轮就收敛，耗时约微秒级。整个过程中<strong>没有求逆、没有解方程</strong>，全是正交旋转——旋转不改变长度，也不放大误差，这就是 SVD 数值稳定的根源。（工业级实现如 LAPACK 会先做「双对角化」再 QR 迭代，适合大矩阵，但思想相同。）</p>
+
+<h3>为什么不用更简单的 kernel()</h3>
+
+<p>Eigen 里其实有更直接的零空间接口：</p>
+
+<pre><code>A.fullPivLu().kernel();                        // 也能给零空间
+A.completeOrthogonalDecomposition().kernel();  // 同上</code></pre>
+
+<p>但在三角化这个场景下 SVD 更好：</p>
+
+<table>
+  <thead>
+    <tr><th></th><th><code>kernel()</code></th><th><code>JacobiSVD</code></th></tr>
+  </thead>
+  <tbody>
+    <tr><td>无噪声、秩亏</td><td>能用</td><td>能用</td></tr>
+    <tr><td><strong>有噪声、满秩</strong></td><td><strong>返回空</strong>（没有零空间）</td><td><strong>仍给</strong>「最接近零空间」的方向</td></tr>
+    <tr><td>退化程度判断</td><td>给不出</td><td><code>σ4/σ3</code> 直接当置信度</td></tr>
+    <tr><td>排序</td><td>无</td><td>按拉伸强度排好，天然知道哪个方向最不可信</td></tr>
+  </tbody>
+</table>
+
+<p>关键在第二行：现实中 <code>A</code> 几乎总是满秩的，严格零空间根本不存在。这时 <code>kernel()</code> 返回空集，而 SVD 仍然给你最小奇异方向——那正是我们唯一想要的答案。</p>
+
+<h3>一句话</h3>
+
+<blockquote>
+  <p><strong>SVD 把 <code>A</code> 分解成「旋转—拉伸—旋转」，<code>Σ</code> 的对角线写明每个方向被拉伸了多少倍；最小等于 0 的那一格对应的输入方向 <code>V.col(3)</code>，就是被压没的方向，也就是 <code>h</code>。</strong></p>
+</blockquote>
+
+<p>你不需要解 <code>A X = 0</code>。<code>A</code> 已经把答案写在自己的对角线上了，SVD 只是把它连同对应的方向一起交给你。</p>
+
+<hr>
+
+<h2 id="s10">10. 超定：方程太多，没有完美解</h2>
+
+<p>"超定"数的是<strong>方程个数 vs 未知数个数</strong>：</p>
+
+<table>
+  <thead>
+    <tr><th>情况</th><th>方程 vs 未知数</th><th>结果</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>恰定</td><td>4 = 4</td><td>一般有唯一解</td></tr>
+    <tr><td>欠定</td><td>方程少</td><td>无穷多解，要加约束</td></tr>
+    <tr><td><strong>超定</strong></td><td>方程多</td><td>一般<strong>没有</strong>精确解，只能找最接近的</td></tr>
+  </tbody>
+</table>
+
+<p>比喻：三个朋友给你指路，一个说往北、一个说北偏东、一个说北偏西。<strong>没有一条路同时满足三个人</strong>（有矛盾 = 有噪声），你只能选一条"总抱怨最小"的路。这叫<strong>最小二乘</strong>。</p>
+
+<p>回到你的代码：</p>
+
+<ul>
+  <li>严格数一下，2 个相机 = 4 个方程、4 个未知数，是<strong>恰定</strong>。</li>
+  <li>但因为 4 个平面实际只有 3 个独立（第 4 个是多余的，无噪声时自动一致），所以它是<strong>秩亏的恰定</strong>——比未知数"少一个约束"，属于欠定的边界情况，解不唯一（可以缩放）。</li>
+  <li>如果你用 3 个以上相机，<code>A</code> 就变成 6×4、8×4……这才是真正的<strong>超定</strong>，而且因为有噪声，绝无精确解。</li>
+</ul>
+
+<p>而 SVD 的好处是：<strong>上面这些情况它全都能处理，一个公式不用改</strong>。超定时它给出最小二乘意义下的答案，齐次时它给出零空间，噪声下它给出最小奇异方向。</p>
+
+<hr>
+
+<h2 id="s11">11. 条件数：这个答案有多可信</h2>
+
+<p>条件是 <code>σ_max / σ_min</code>（最大除以最小）。</p>
+
+<p>对第一个矩阵：<code>1 / 0 = 无穷大</code> → <strong>彻底不可逆</strong>，答案毫无意义。<br>
+对第二个矩阵：<code>1 / 0.001 = 1000</code> → 还行，但已经有点勉强。</p>
+
+<p>直觉：一个被压得很扁的椭圆。你想从它的影子反推原来的形状，只要影子稍微抖一下，反推出来的东西就飞到天边去了。<strong>越扁，越不可靠</strong>——扁的程度就是条件数。</p>
+
+<p>所以对你的三角化：</p>
+
+<pre><code>σ4 / σ3 小  →  条件数大  →  方向稳定，三角化可信
+σ4 / σ3 大  →  条件数小  →  退化（两相机几乎同向 / 点在无穷远），结果不可信</code></pre>
+
+<p>这就是我之前说"打印奇异值比看结果更重要"的原因——它是<strong>信心指数</strong>，而不是结果本身。</p>
+
+<p>顺带解释一个实践细节：为什么不能先算 <code>AᵀA</code> 再求本征向量？因为 <code>AᵀA</code> 的条件数是 <code>A</code> 的两倍（这里 1000² = 100万）。double 只有约 16 位精度，条件数一大，有效位数就没了。SVD 直接在 <code>A</code> 上做功，省掉这一步损失。</p>
+
+<hr>
+
+<h2 id="s12">12. 一条链把它们串起来</h2>
+
+<pre class="arrow-chain"><code>矩阵 = 一个变换
+   │
+   ├─ 有些方向被压成 0  ────────────► 零空间
+   │        │
+   │        └─ 换个说法：拉伸倍数=0 ──► 本征值 0 的本征向量
+   │
+   ├─ 每个方向各有拉伸倍数 ──────────► 奇异值 σ（SVD 就是拉伸说明书）
+   │        │
+   │        ├─ σ 最小（甚至为 0）────► 最小奇异方向 = 零空间 / 最接近零空间
+   │        │
+   │        └─ σmax / σmin ──────────► 条件数 = 答案有多可信
+   │
+   └─ 方程太多 + 有噪声 → 无精确解 ──► 超定 → 最小二乘
+                                          │
+                                          └─ SVD 顺手一起解掉</code></pre>
+
+<p><strong>三角化就是这条链的一个具体应用</strong>：<code>A</code> 的每行是一个相机给出的平面约束；4 个平面本该交于一点（= 该点在 <code>A</code> 的零空间里）；有噪声时它们交不到一起，于是我们求"最接近零空间的方向"，用 <code>h / h(3)</code> 定尺度，用 <code>σ4 / σ3</code> 判断这次三角化靠不靠谱。</p>
+
+<hr>
+
+<h2 id="s13">13. 动手验证（强烈建议）</h2>
+
+<p>光看不如自己跑一遍。用 Eigen 几行就够：</p>
+
+<pre><code>#include &lt;Eigen/Dense&gt;
+#include &lt;iostream&gt;
+
+int main() {
+  Eigen::Matrix2d A;
+  A &lt;&lt; 1, 0,
+       0, 0.001;                    // 改回 0 试试"真零空间"
+
+  Eigen::JacobiSVD&lt;Eigen::Matrix2d&gt; svd(A, Eigen::ComputeFullV);
+  std::cout &lt;&lt; "奇异值: " &lt;&lt; svd.singularValues().transpose() &lt;&lt; "\n";
+
+  Eigen::Vector2d v = svd.matrixV().col(1);   // 最小奇异方向
+  std::cout &lt;&lt; "v = " &lt;&lt; v.transpose() &lt;&lt; "\n";
+  std::cout &lt;&lt; "|A v| = " &lt;&lt; (A * v).norm() &lt;&lt; "   (≈0 说明它几乎在零空间里)\n";
+  std::cout &lt;&lt; "A v = " &lt;&lt; (A * v).transpose() &lt;&lt; "  (应等于 sigma_min * u)\n";
+  std::cout &lt;&lt; "条件数 = " &lt;&lt; svd.singularValues()(0) / svd.singularValues()(1) &lt;&lt; "\n";
+}</code></pre>
+
+<div class="note">
+  <strong>把 <code>0.001</code> 改成 <code>0</code></strong>，你会看到 <code>|A v|</code> 变成 0、条件数变成无穷大——<strong>亲眼看到"零空间"诞生</strong>。再把 <code>A</code> 改成 <code>[[1,2],[2,4]]</code> 之类的矩阵，观察最小奇异方向怎么变。
+</div>
+
+<p>这个 2×2 的直觉，完整地平移到你的 4×4 三角化上，只是维度从 2 变成 4、从"平面"变成"三维空间"而已。</p>
+
+<div class="note">
+  <strong>配套脚本</strong>：讲义里的真实数字（<code>σ = [824.23, 757.13, 315.86, 0]</code>、<code>h = (-0.1796, -0.3592, -0.8980, -0.1796)</code>）由两个可直接运行的 Python 脚本生成：<code>demo_h.py</code>（h 与齐次坐标、倍数不变性）、<code>demo_svd.py</code>（SVD 分解、A v_i = σ_i u_i 逐项验证）。
+</div>
+
+</article>
+</body>
+</html>

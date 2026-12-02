@@ -37,5 +37,14 @@
             "envManager": "ms-python.python:conda",
             "packageManager": "ms-python.python:conda"
         }
-    ]
+    ],
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/test/mujoco_test/build/compile_commands.json",
+
+    "cmake.sourceDirectory": "${workspaceFolder}",
+    "cmake.buildDirectory": "${workspaceFolder}/build",
+    "cmake.generator": "MinGW Makefiles",
+    "cmake.configureOnOpen": true,
+    "cmake.configureOnEdit": true,
+    "cmake.saveBeforeBuild": true,
+    "cmake.buildBeforeRun": true
 }

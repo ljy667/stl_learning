@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P1.0 拆码垛仿真工作站 · 会话梳理</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --ink: #2c2c2a;
+    --muted: #5f5e5a;
+    --line: #d9d7cf;
+    --blue: #185fa5;
+    --blue-deep: #0c447c;
+    --amber: #854f0b;
+    --amber-deep: #633806;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 36px 28px 64px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 40px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 15px; font-weight: 600; margin: 22px 0 8px; }
+  p { margin: 8px 0; }
+  .sub { color: var(--muted); font-size: 13px; }
+  nav {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 20px 0 8px;
+  }
+  nav a { color: var(--blue); text-decoration: none; margin-right: 18px; font-size: 13px; white-space: nowrap; }
+  nav a:hover { text-decoration: underline; }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px 24px 26px;
+    margin: 18px 0;
+  }
+  section h2:first-child { margin-top: 0; }
+  code, pre {
+    font-family: Consolas, "SFMono-Regular", monospace;
+    font-size: 12.5px;
+  }
+  code { background: #f0efe9; padding: 1px 5px; border-radius: 4px; }
+  pre {
+    background: #f0efe9;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 16px;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #f0efe9; font-weight: 600; }
+  ul, ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 4px 0; }
+  .fig { margin: 18px 0 6px; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .cap { color: var(--muted); font-size: 12px; text-align: center; margin-top: 6px; }
+  .note {
+    border-left: 3px solid var(--blue);
+    background: #f2f7fc;
+    padding: 10px 14px;
+    margin: 14px 0;
+    border-radius: 0 8px 8px 0;
+  }
+  .warn {
+    border-left: 3px solid var(--amber);
+    background: #fcf7ec;
+    padding: 10px 14px;
+    margin: 14px 0;
+    border-radius: 0 8px 8px 0;
+  }
+  .legend { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 12px; vertical-align: middle; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 32px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>P1.0 拆码垛仿真工作站 · 会话梳理</h1>
+<p class="sub">工作区 D:/2026/robotcontrolAlgorithm/stl_learning · 整理于 2026-12-01 · 内容来自本段对话的五轮分析</p>
+
+<nav>
+  <a href="#s1">1 工作梳理</a>
+  <a href="#s2">2 文件结构</a>
+  <a href="#s3">3 头文件依赖</a>
+  <a href="#s4">4 两个 MJB</a>
+  <a href="#s5">5 test 与 GPMP2</a>
+  <a href="#s6">6 依赖专项</a>
+</nav>
+
+<section id="s1">
+<h2>1. 昨天开启的 p10 仿真工作站工作</h2>
+
+<div class="note">
+命名澄清：代码目录里的 <code>p10</code> 指 <strong>P1.0 半固定拆码垛工作站</strong>，与早期 pickout 路径里的示教点 P10 不是一回事。
+</div>
+
+<h3>时间线</h3>
+<ul>
+  <li><strong>13:51–16:02 预研</strong>：重建 point_simulator / pickin_pickout 测试；18:00 出整站 CAD 线框预览 <code>output/P1.0-assembly-preview.png</code>。</li>
+  <li><strong>18:08–21:10 CAD→MuJoCo 建模</strong>：导入 IGS 装配的 134 个唯一零件网格（STL/MSH，scale=.001 转米），拆出 <code>interactive/</code> 轻量网格；生成 402 行曲面样点 CSV；输出肩部、绕序、整站截图，修复了网格绕序和肩部护罩显示问题。</li>
+  <li><strong>22:01–22:21 框架搭建</strong>：<code>mj_gl_viewer.hpp</code>、<code>p10_station.xml</code>（466 实例、J1–J6、法兰 site、六个单位力矩电机）、<code>p10_compile_model.cpp</code> 及 CMake 目标。</li>
+  <li><strong>12-01 上午 09:01–09:58 收尾</strong>：编译出两档 MJB，补齐 <code>p10_sim</code> 库和三个可执行程序，源码整理进 apps/include/src/tests/models/robot。</li>
+</ul>
+
+<h3>形成的五层结构</h3>
+<ol>
+  <li><strong>运动学</strong>：<code>robot/p10_model.hpp</code> 从 CAD 零位轴线公法线提取 GPMP2 ArmModel，base 位于 (-0.5603, -0.0185, 1.0020)。</li>
+  <li><strong>模型编译</strong>：XML + 网格 → 两档 MJB，full 档去掉 interactive/ 前缀。</li>
+  <li><strong>仿真接口</strong>：<code>station.cpp</code> 用 mj_step1 → M(q)·a + bias − passive 力矩 → mj_step2，ω=12 rad/s 临界阻尼。</li>
+  <li><strong>轨迹规划</strong>：关节支撑点 + 三次 Hermite 缓存段，按各轴峰值统一缩放时长。</li>
+  <li><strong>应用与验证</strong>：查看器、headless 演示、几何回归、规划/运动学/跟踪测试。</li>
+</ol>
+
+<h3>实跑验证（12-01）</h3>
+<ul>
+  <li>几何回归 PASS：466 实例 / 134 网格，402/402 样点 0.5 mm 内命中，72603/72617 外表面正面，六轴法兰残差 ≤ 0.000127 mm。</li>
+  <li>运动学/跟踪 PASS：FK 5.7e-11 m，雅可比 5.7e-11，峰值跟踪 0.0091° / 0.0685°/s。</li>
+  <li>Headless 演示：24 段、1.7321 s、2 ms 周期，终点误差 0.0024°，法兰误差 0.0265 mm / 0.0039°。</li>
+</ul>
+
+<div class="warn">
+当前仅自由空间版本：碰撞球集合为空、geom 默认 contype=0，未接箱子抓取和避障；p10 相关文件在 git 里仍是未跟踪状态。
+</div>
+</section>
+
+<section id="s2">
+<h2>2. 全部相关文件结构</h2>
+<div class="fig">
+<svg role="img" viewBox="0 0 680 566" xmlns="http://www.w3.org/2000/svg">
+<title>P1.0 工作站相关文件结构</title>
+<rect x="40" y="40" width="600" height="36" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="56" y="58" font-size="13" font-weight="600" fill="#2C2C2A" dominant-baseline="central">P1.0 拆码垛仿真工作站 · 全部相关文件（按目录）</text>
+<rect x="40" y="88" width="600" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="58" y="114" font-size="12" font-weight="600" fill="#0C447C" dominant-baseline="central">├─ apps/</text>
+<text x="210" y="114" font-family="Consolas, monospace" font-size="12" fill="#0C447C" dominant-baseline="central">p10_compile_model.cpp · p10_joint_motion.cpp</text>
+<rect x="40" y="146" width="600" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="58" y="172" font-size="12" font-weight="600" fill="#0C447C" dominant-baseline="central">├─ include/</text>
+<text x="210" y="164" font-family="Consolas, monospace" font-size="12" fill="#0C447C" dominant-baseline="central">p10_sim/station.hpp · p10_sim/joint_trajectory.hpp</text>
+<text x="210" y="184" font-family="Consolas, monospace" font-size="12" fill="#185FA5" dominant-baseline="central">p10_sim/flange_drag.hpp · mj_gl_viewer.hpp · gp_traj_planner.hpp</text>
+<rect x="40" y="204" width="600" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="58" y="230" font-size="12" font-weight="600" fill="#0C447C" dominant-baseline="central">├─ robot/</text>
+<text x="210" y="230" font-family="Consolas, monospace" font-size="12" fill="#0C447C" dominant-baseline="central">p10_model.hpp（ArmModel / DH 参数）</text>
+<rect x="40" y="262" width="600" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="58" y="288" font-size="12" font-weight="600" fill="#0C447C" dominant-baseline="central">├─ src/p10_sim/</text>
+<text x="210" y="288" font-family="Consolas, monospace" font-size="12" fill="#0C447C" dominant-baseline="central">station.cpp · joint_trajectory.cpp · flange_drag.cpp</text>
+<rect x="40" y="320" width="600" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="58" y="346" font-size="12" font-weight="600" fill="#0C447C" dominant-baseline="central">├─ tests/</text>
+<text x="210" y="338" font-family="Consolas, monospace" font-size="12" fill="#0C447C" dominant-baseline="central">p10_station_test.cpp · p10_joint_motion_test.cpp</text>
+<text x="210" y="358" font-family="Consolas, monospace" font-size="12" fill="#185FA5" dominant-baseline="central">data/p10_cad_surface_samples.csv（402 样点）</text>
+<rect x="40" y="378" width="600" height="52" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="58" y="404" font-size="12" font-weight="600" fill="#633806" dominant-baseline="central">├─ models/</text>
+<text x="210" y="396" font-family="Consolas, monospace" font-size="12" fill="#633806" dominant-baseline="central">p10_station.xml（134 mesh / 466 实例）</text>
+<text x="210" y="416" font-family="Consolas, monospace" font-size="12" fill="#854F0B" dominant-baseline="central">meshes/p10_station/ 134 文件 · interactive/ 15 文件</text>
+<rect x="40" y="436" width="600" height="52" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="58" y="462" font-size="12" font-weight="600" fill="#633806" dominant-baseline="central">├─ bin/</text>
+<text x="210" y="454" font-family="Consolas, monospace" font-size="12" fill="#633806" dominant-baseline="central">p10_models/p10_full.mjb 636 MB · p10_interactive.mjb 203 MB</text>
+<text x="210" y="474" font-size="12" fill="#854F0B" dominant-baseline="central">4 个 exe：compile_model / joint_motion / 2 个 test</text>
+<rect x="40" y="494" width="600" height="52" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="58" y="520" font-size="12" font-weight="600" fill="#633806" dominant-baseline="central">└─ output/</text>
+<text x="210" y="512" font-family="Consolas, monospace" font-size="12" fill="#633806" dominant-baseline="central">P1.0-assembly-preview.png · p10_station_mujoco.png</text>
+<text x="210" y="532" font-family="Consolas, monospace" font-size="12" fill="#854F0B" dominant-baseline="central">p10_arm_joint_check / winding / shoulder_view_compare</text>
+</svg>
+</div>
+<p class="cap">图 1 · 源码、模型数据、编译产物按目录分层</p>
+</section>
+
+<section id="s3">
+<h2>3. 头文件依赖关系</h2>
+<div class="fig">
+<svg role="img" viewBox="0 0 680 466" xmlns="http://www.w3.org/2000/svg">
+<title>P1.0 工作站头文件依赖关系</title>
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<path d="M155 102 L155 156" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar3)"/>
+<path d="M155 212 L155 266" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar3)"/>
+<path d="M155 322 L155 376" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar3)"/>
+<path d="M260 74 C292 74 292 294 260 294" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar3)"/>
+<path d="M435 102 L435 156" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar3)"/>
+<path d="M435 322 L435 376" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar3)"/>
+<rect x="50" y="46" width="210" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="155" y="64" font-family="Consolas, monospace" font-size="13" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">station.hpp</text>
+<text x="155" y="84" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">MuJoCo 仿真接口</text>
+<rect x="50" y="156" width="210" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="155" y="174" font-family="Consolas, monospace" font-size="13" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">joint_trajectory.hpp</text>
+<text x="155" y="194" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">JointReference / 三次 Hermite</text>
+<rect x="50" y="266" width="210" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="155" y="284" font-family="Consolas, monospace" font-size="13" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">p10_model.hpp</text>
+<text x="155" y="304" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">ArmModel / DH 参数</text>
+<rect x="50" y="376" width="210" height="50" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="155" y="394" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">gpmp2/kinematics/ArmModel.h</text>
+<text x="155" y="412" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">上游运动学库</text>
+<rect x="330" y="46" width="210" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="435" y="64" font-family="Consolas, monospace" font-size="13" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">mj_gl_viewer.hpp</text>
+<text x="435" y="84" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">GLFW 窗口 + 相机</text>
+<rect x="330" y="156" width="210" height="50" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="435" y="181" font-family="Consolas, monospace" font-size="12" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">mujoco.h · glfw3.h</text>
+<rect x="330" y="266" width="210" height="56" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="435" y="284" font-family="Consolas, monospace" font-size="13" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">gp_traj_planner.hpp</text>
+<text x="435" y="304" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">header-only 因子图优化</text>
+<rect x="330" y="376" width="210" height="50" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="435" y="394" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">gpmp2 + GTSAM + collision/</text>
+<text x="435" y="412" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">移植层 / 避障因子</text>
+</svg>
+</div>
+<p class="cap">图 2 · 公开头文件之间的 include 关系与外部库依赖</p>
+
+<h3>各 .cpp 直接包含的项目头文件</h3>
+<table>
+<tr><th>源文件</th><th>直接包含的项目头文件</th></tr>
+<tr><td>apps/p10_compile_model.cpp</td><td>无（只用 mujoco.h，独立工具）</td></tr>
+<tr><td>apps/p10_joint_motion.cpp</td><td>p10_sim/station.hpp、mj_gl_viewer.hpp</td></tr>
+<tr><td>tests/p10_station_test.cpp（当前版本）</td><td>mj_gl_viewer.hpp、p10_sim/flange_drag.hpp</td></tr>
+<tr><td>tests/p10_joint_motion_test.cpp</td><td>p10_sim/station.hpp、gp_traj_planner.hpp</td></tr>
+<tr><td>src/p10_sim/station.cpp</td><td>p10_sim/station.hpp</td></tr>
+<tr><td>src/p10_sim/joint_trajectory.cpp</td><td>p10_sim/joint_trajectory.hpp、gp_traj_planner.hpp、p10_model.hpp</td></tr>
+<tr><td>src/p10_sim/flange_drag.cpp</td><td>p10_sim/flange_drag.hpp、end_effector_drag.hpp</td></tr>
+</table>
+
+<ul>
+  <li><code>p10_model.hpp</code> 放在 <code>robot/</code>，靠 <code>gpmp2_port</code> 把该目录声明为 PUBLIC 头文件路径，再经 <code>p10_sim</code> 链接链传播。</li>
+  <li><code>gp_traj_planner.hpp</code> header-only，没有对应 .cpp；它是 p10 通往既有 GPMP2/GTSAM/避障因子栈的唯一桥梁。</li>
+  <li><code>mj_gl_viewer.hpp</code> 只被 GUI 程序和测试包含，<code>p10_sim</code> 库本身不含它——这是 <code>--headless</code> 能无窗口运行的原因。</li>
+  <li>头文件层存在菱形：<code>station.hpp</code> 直接 include <code>p10_model.hpp</code>，又通过 <code>joint_trajectory.hpp</code> 间接依赖它；<code>#pragma once</code> 保证无重复定义。</li>
+</ul>
+</section>
+
+<section id="s4">
+<h2>4. 两个 MJB 之于整个工作区的作用</h2>
+<div class="fig">
+<svg role="img" viewBox="0 0 680 502" xmlns="http://www.w3.org/2000/svg">
+<title>两个 MJB 在工作区中的定位</title>
+<defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<path d="M340 100 L340 140" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#ar4)"/>
+<path d="M340 190 L340 210 L185 210 L185 230" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar4)"/>
+<path d="M340 190 L340 210 L495 210 L495 230" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar4)"/>
+<path d="M185 294 L185 316 L280 316 L280 340" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar4)"/>
+<path d="M495 294 L495 316 L400 316 L400 340" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar4)"/>
+<path d="M340 394 L340 414 L130 414 L130 430" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar4)"/>
+<path d="M340 394 L340 430" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar4)"/>
+<path d="M340 394 L340 414 L550 414 L550 430" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar4)"/>
+<rect x="40" y="46" width="600" height="54" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="340" y="66" font-family="Consolas, monospace" font-size="12" font-weight="600" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">p10_station.xml（112 KB）+ 134 个 STL/MSH（111 MB）</text>
+<text x="340" y="86" font-size="11" fill="#5F5E5A" text-anchor="middle" dominant-baseline="central">建模源：关节、传动、姿态、网格，人可读可编辑</text>
+<rect x="220" y="140" width="240" height="50" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="340" y="165" font-family="Consolas, monospace" font-size="12" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">p10_compile_model（构建期工具）</text>
+<rect x="60" y="230" width="250" height="64" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="185" y="250" font-family="Consolas, monospace" font-size="12" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">p10_interactive.mjb</text>
+<text x="185" y="268" font-size="11" fill="#633806" text-anchor="middle" dominant-baseline="central">203 MB · 15 个零件用轻量网格</text>
+<text x="185" y="285" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">默认档，显示流畅</text>
+<rect x="370" y="230" width="250" height="64" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="495" y="250" font-family="Consolas, monospace" font-size="12" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">p10_full.mjb</text>
+<text x="495" y="268" font-size="11" fill="#633806" text-anchor="middle" dominant-baseline="central">636 MB · 全部使用原始网格</text>
+<text x="495" y="285" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">--full-detail，曲面精确</text>
+<rect x="190" y="340" width="300" height="54" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="340" y="359" font-family="Consolas, monospace" font-size="12" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">LoadStationModel(bool full_detail)</text>
+<text x="340" y="379" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">station.cpp:10–15 · 全工作区唯一加载点</text>
+<rect x="40" y="430" width="180" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="130" y="449" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">p10_station_test</text>
+<text x="130" y="467" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">几何回归 / 点动查看</text>
+<rect x="250" y="430" width="180" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="340" y="449" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">p10_joint_motion</text>
+<text x="340" y="467" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">2 ms 轨迹跟踪</text>
+<rect x="460" y="430" width="180" height="52" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="550" y="449" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">p10_joint_motion_test</text>
+<text x="550" y="467" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">规划 / FK / 跟踪</text>
+</svg>
+</div>
+<p class="cap">图 3 · 建模源 → 两档 MJB → 唯一加载点 → 三个消费者</p>
+
+<ul>
+  <li><strong>唯一入口</strong>：全工作区只有 CMakeLists 生成它们、<code>station.cpp:10–15</code> 加载它们；其他模块（R1000/Fanuc、通用 GPMP2、Python demo）完全不碰。</li>
+  <li><strong>为什么是 MJB</strong>：MuJoCo 编译后的自包含模型，加载时无需解析 XML、读 134 个网格、重算凸包惯量；源网格 111 MB，full 档编出来 636 MB 是因为预处理数据全展开了。</li>
+  <li><strong>两档差别只在显示精度</strong>：interactive 把 15 个重零件换成轻量网格，full 全部用原始网格；关节、传动、安装姿态、法兰 site、466 个实例完全一致，切换不影响规划/控制结果。</li>
+  <li><strong>生命周期</strong>：构建期由 custom command 生成，源文件变化才重编；产物在被 gitignore 忽略的 <code>bin/</code> 下，不进版本库。</li>
+</ul>
+</section>
+
+<section id="s5">
+<h2>5. p10_station_test.cpp 与 GPMP2 规划的关系</h2>
+
+<div class="note">
+结论：<strong>文件层面没有直接耦合，功能链路层面已经紧密耦合</strong>。上午的版本确实没有联系，当前版本（11:58 改动）通过 FlangeDrag 封装接上了 GPMP2。
+</div>
+
+<h3>为什么看起来"没联系"</h3>
+<p>当前文件只 include <code>mj_gl_viewer.hpp</code> 和 <code>p10_sim/flange_drag.hpp</code>（第 8–9 行），没有 <code>gp_traj_planner.hpp</code>，也没有 <code>gptraj::plan()</code> 或 <code>JointTrajectory</code> 的直接调用。规划发生在库内部和后台线程里。</p>
+
+<h3>实际调用链</h3>
+<pre>p10_station_test.cpp
+  ├─ GUI 模式：FlangeDrag 注册左键拖拽 (475–485)，主循环 drag.Tick(dt)/Draw() (511–515)
+  └─ --check：CheckFlangeDrag(station) 作为第 6 项检查 (439)
+        └─ flange_drag.cpp:150–154  std::async 后台任务
+              └─ JointTrajectory::ToPose(...)   (joint_trajectory.cpp:73)
+                    └─ gptraj::planToPose(...)  (joint_trajectory.cpp:83)
+                          └─ gp_traj_planner.hpp 的 GP 先验 + 位姿因子 + 限位因子图</pre>
+
+<h3>与 p10_joint_motion_test.cpp 的分工</h3>
+<ul>
+  <li><code>p10_joint_motion_test.cpp</code> 是<strong>直接、算法层</strong>的联系：显式构造 <code>JointTrajectory</code>（31/72/77），用 <code>GaussianProcessInterpolatorLinear</code> 核对 GP 插值（66），<code>MakeArmModel()</code> + <code>FlangePose()</code> 比 DH 与 MuJoCo site（92/107），<code>gptraj::planToPose</code>（132）。验的是规划数学本身。</li>
+  <li><code>p10_station_test.cpp</code> 是<strong>端到端、交互层</strong>的联系：<code>CheckFlangeDrag</code>（311–404）用真实 MJCF 相机和网格拾取，模拟鼠标拖到目标，检查法兰误差 ≤ 1 mm / 0.115°（384），工作空间外拒绝（393–394），<code>Cancel()</code> 后迟到结果不能覆盖关节状态（399–403）。</li>
+</ul>
+</section>
+
+<section id="s6">
+<h2>6. 依赖专项：编译期可见性与运行期数据流</h2>
+
+<h3>编译期依赖</h3>
+<div class="fig">
+<svg role="img" viewBox="0 0 680 610" xmlns="http://www.w3.org/2000/svg">
+<title>p10_station_test.cpp 编译期依赖</title>
+<defs><marker id="ar6a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<path d="M340 88 L125 130" fill="none" stroke="#5F5E5A" stroke-width="1.5" marker-end="url(#ar6a)"/>
+<path d="M340 88 L340 130" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6a)"/>
+<path d="M425 154 L470 154" fill="none" stroke="#854F0B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar6a)"/>
+<path d="M340 178 L340 230" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6a)"/>
+<path d="M340 278 L205 330" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6a)"/>
+<path d="M340 278 L445 330" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6a)"/>
+<path d="M445 378 L445 430" fill="none" stroke="#854F0B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar6a)"/>
+<path d="M445 478 L445 530" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar6a)"/>
+<text x="447" y="147" font-size="11" fill="#854F0B">.cpp 依赖</text>
+<text x="459" y="405" font-size="11" fill="#854F0B">.cpp 依赖</text>
+<rect x="260" y="40" width="160" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="340" y="57" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">p10_station_test.cpp</text>
+<text x="340" y="75" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">直接 include 仅 2 个</text>
+<rect x="40" y="130" width="170" height="48" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="125" y="147" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">mj_gl_viewer.hpp</text>
+<text x="125" y="165" font-size="11" fill="#5F5E5A" text-anchor="middle" dominant-baseline="central">窗口 / 渲染</text>
+<rect x="255" y="130" width="170" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="340" y="147" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">flange_drag.hpp</text>
+<text x="340" y="165" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">拖拽接口 / 后台规划</text>
+<rect x="470" y="130" width="170" height="48" rx="8" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="555" y="147" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">end_effector_drag.hpp</text>
+<text x="555" y="165" font-size="11" fill="#5F5E5A" text-anchor="middle" dominant-baseline="central">像素 → 世界位移</text>
+<rect x="255" y="230" width="170" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="340" y="247" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">station.hpp</text>
+<text x="340" y="265" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">位姿读取 / 力矩执行</text>
+<rect x="120" y="330" width="170" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="205" y="347" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">p10_model.hpp</text>
+<text x="205" y="365" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">ArmModel / DH</text>
+<rect x="360" y="330" width="170" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="445" y="347" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">joint_trajectory.hpp</text>
+<text x="445" y="365" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">ToPose / Sample</text>
+<rect x="360" y="430" width="170" height="48" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="445" y="447" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">gp_traj_planner.hpp</text>
+<text x="445" y="465" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">因子图组装</text>
+<rect x="360" y="530" width="170" height="48" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="445" y="547" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">gpmp2 / GTSAM</text>
+<text x="445" y="565" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">collision 因子</text>
+</svg>
+</div>
+<p class="cap">图 4 · 实线为头文件 include，虚线为实现文件 .cpp 的依赖</p>
+
+<h3>运行期轨迹规划链路</h3>
+<div class="fig">
+<svg role="img" viewBox="0 0 680 362" xmlns="http://www.w3.org/2000/svg">
+<title>拖拽到轨迹执行的运行链路</title>
+<defs><marker id="ar6b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<path d="M220 70 L250 70" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6b)"/>
+<path d="M430 70 L460 70" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6b)"/>
+<path d="M550 94 L550 170" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar6b)"/>
+<path d="M460 194 L430 194" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar6b)"/>
+<path d="M250 194 L220 194" fill="none" stroke="#854F0B" stroke-width="1.5" marker-end="url(#ar6b)"/>
+<path d="M130 218 L170 294" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6b)"/>
+<path d="M300 318 L350 318" fill="none" stroke="#185FA5" stroke-width="1.5" marker-end="url(#ar6b)"/>
+<rect x="40" y="46" width="180" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="130" y="63" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">Begin / Move</text>
+<text x="130" y="81" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">像素 delta → target_</text>
+<rect x="250" y="46" width="180" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="340" y="63" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">Tick 新目标检测</text>
+<text x="340" y="81" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">flange_drag.cpp:103–104</text>
+<rect x="460" y="46" width="180" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="550" y="63" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">std::async 后台</text>
+<text x="550" y="81" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">不访问 mjData</text>
+<rect x="460" y="170" width="180" height="48" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="550" y="187" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">JointTrajectory::ToPose</text>
+<text x="550" y="205" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">flange_drag.cpp:152</text>
+<rect x="250" y="170" width="180" height="48" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="340" y="187" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">gptraj::planToPose</text>
+<text x="340" y="205" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">GP 先验 + 位姿因子</text>
+<rect x="40" y="170" width="180" height="48" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="130" y="187" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#633806" text-anchor="middle" dominant-baseline="central">future.get() → path_</text>
+<text x="130" y="205" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">缓存三次 Hermite 段</text>
+<rect x="40" y="294" width="260" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="170" y="311" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">Sample(t) → Station::Step</text>
+<text x="170" y="329" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">2 ms 控制周期，128–131</text>
+<rect x="350" y="294" width="260" height="48" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="480" y="311" font-family="Consolas, monospace" font-size="11" font-weight="600" fill="#0C447C" text-anchor="middle" dominant-baseline="central">mj_step / mj_forward</text>
+<text x="480" y="329" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">末端误差检查 137–140</text>
+</svg>
+</div>
+<p class="cap">图 5 · 一次鼠标拖拽从目标生成到力矩执行的完整链路</p>
+
+<h3>六个关键点</h3>
+<ol>
+  <li><strong>直接 include 只有两个</strong>：<code>mj_gl_viewer.hpp</code>、<code>p10_sim/flange_drag.hpp</code>（8–9 行）。</li>
+  <li><strong>规划依赖刻意隐藏</strong>：<code>gp_traj_planner.hpp</code> 只在 <code>joint_trajectory.cpp</code> 实现里出现，头文件仅前向声明 <code>gptraj::Trajectory</code>（11 行），改规划器头文件不会大范围重编。</li>
+  <li><strong>链接层补齐编译层</strong>：三个 .cpp 都编进 <code>p10_sim</code> 静态库，库 PUBLIC 链接 <code>gpmp2_port</code> 和 <code>mujoco.lib</code>，测试 exe 无需自己 include 规划器即可链接符号。</li>
+  <li><strong>end_effector_drag.hpp 不是规划模块</strong>：header-only 几何工具，把像素位移换成世界系平移，只依赖 MuJoCo 和 GTSAM 几何类型。</li>
+  <li><strong>两个入口复用同一链路</strong>：GUI（475–485 / 511 / 515）与 <code>--check</code>（439）都走 FlangeDrag；<code>--check</code> 真的在跑 GPMP2。</li>
+  <li><strong>线程边界</strong>：后台只接收 GTSAM 快照（arm_、q、goal、limits），不碰 mjData；主线程 Tick 取 future 后按 2 ms 周期 <code>Station::Step(path-&gt;Sample(t))</code>。</li>
+</ol>
+</section>
+
+<div class="legend">
+图例：<span class="sw" style="background:#E6F1FB;border:1px solid #185FA5"></span>项目内模块
+<span class="sw" style="background:#FAEEDA;border:1px solid #854F0B"></span>规划核心 / 外部库
+<span class="sw" style="background:#F1EFE8;border:1px solid #5F5E5A"></span>渲染 / 工具 / 建模源
+</div>
+
+<footer>本页为离线 HTML，无外部资源依赖 · 生成于 2026-12-01</footer>
+
+</div>
+</body>
+</html>

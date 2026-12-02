@@ -84,6 +84,6 @@ target_link_libraries(r1000_fk_crossvalidate PRIVATE gpmp2_lib)
 
 
 
-
+add_subdirectory(sfm_resectioning)
 
 

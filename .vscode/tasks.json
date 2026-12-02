@@ -1,0 +1,79 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "cppbuild",
+            "label": "C/C++: g++.exe 生成活动文件",
+            "command": "C:/mingw64/bin/g++.exe",
+            "args": [
+                "-g",
+                "${file}",
+                "-o",
+                "${fileDirname}\\${fileBasenameNoExtension}.exe"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$gcc"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "调试专用编译"
+        },
+        {
+            "label": "生成 pyd: R1000ia100_FK_IK",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build", "${workspaceFolder}/build",
+                "--target", "R1000ia100_FK_IK"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$gcc"],
+            "group": "build",
+            "detail": "构建 pybind11 模块，输出 src/kinematic/R1000ia100_FK_IK.pyd"
+        },
+        {
+            "label": "生成 pyd: M20id35_CarDist",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build", "${workspaceFolder}/build",
+                "--target", "M20id35_CarDist"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$gcc"],
+            "group": "build",
+            "detail": "构建 pybind11 模块，输出 src/kinematic/M20id35_CarDist.pyd"
+        },
+        {
+            "label": "build point_simulator (Debug)",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build", "${workspaceFolder}/test/mujoco_test/build",
+                "--target", "point_simulator"
+            ],
+            "problemMatcher": ["$gcc"],
+            "group": "build",
+            "detail": "mujoco_test/build 已切到 CMAKE_BUILD_TYPE=Debug，带 -g 调试符号"
+        },
+        {
+            "label": "build pickin_pickout_test (Debug)",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build", "${workspaceFolder}/test/mujoco_test/build",
+                "--target", "pickin_pickout_test"
+            ],
+            "problemMatcher": ["$gcc"],
+            "group": "build",
+            "detail": "mujoco_test/build 已切到 CMAKE_BUILD_TYPE=Debug，带 -g 调试符号"
+        }
+    ]
+}

@@ -1,0 +1,8 @@
+ERROR Mon Nov 30 18:10:58 2026: gladLoadGL error
+
+ERROR Mon Nov 30 21:04:24 2026: gladLoadGL error
+
+ERROR Tue Dec  1 13:21:54 2026: gladLoadGL error
+
+ERROR Tue Dec  1 13:23:08 2026: gladLoadGL error
+

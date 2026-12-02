@@ -49,3 +49,6 @@ src/extend/
 test/mujoco_test/extend
 test/mujoco_test/bin
 test/mujoco_test/build
+test/mujoco_test/models
+# IDE: CMake 生成的编译数据库（由 export_compile_commands 复制到源码根）
+compile_commands.json

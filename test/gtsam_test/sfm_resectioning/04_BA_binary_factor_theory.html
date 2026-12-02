@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>二元投影因子的内部理论 —— 与本质矩阵 11 级台阶的关系</title>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    svg: { fontCache: 'global' },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+  };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --panel: #ffffff;
+    --text: #1e1e1c;
+    --muted: #6b6a65;
+    --faint: #9a9890;
+    --line: #e2e0d9;
+    --blue: #185fa5;
+    --blue-bg: #eaf2fb;
+    --teal: #0f6e56;
+    --teal-bg: #e8f5f0;
+    --amber: #854f0b;
+    --amber-bg: #fdf3e2;
+    --red: #a32d2d;
+    --red-bg: #fcebeb;
+    --code-bg: #f0eee8;
+    --fig-bg: #101218;
+  }
+  html[data-theme="dark"] {
+    --bg: #14151a;
+    --panel: #1b1d24;
+    --text: #e8e7e2;
+    --muted: #a3a19a;
+    --faint: #7a7872;
+    --line: #2c2e36;
+    --blue: #85b7eb;
+    --blue-bg: #12212f;
+    --teal: #5dcaa5;
+    --teal-bg: #0f2420;
+    --amber: #fac775;
+    --amber-bg: #2a2113;
+    --red: #f09595;
+    --red-bg: #2a1414;
+    --code-bg: #22242c;
+    --fig-bg: #0b0d11;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+      --bg: #14151a;
+      --panel: #1b1d24;
+      --text: #e8e7e2;
+      --muted: #a3a19a;
+      --faint: #7a7872;
+      --line: #2c2e36;
+      --blue: #85b7eb;
+      --blue-bg: #12212f;
+      --teal: #5dcaa5;
+      --teal-bg: #0f2420;
+      --amber: #fac775;
+      --amber-bg: #2a2113;
+      --red: #f09595;
+      --red-bg: #2a1414;
+      --code-bg: #22242c;
+      --fig-bg: #0b0d11;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+                 "PingFang SC", "Hiragino Sans GB", sans-serif;
+    font-size: 15px;
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 96px; }
+
+  header.hero {
+    padding: 64px 0 36px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .kicker {
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.4;
+    font-weight: 600;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  .lede { font-size: 15px; color: var(--muted); margin: 0; max-width: 680px; }
+  .meta {
+    margin-top: 20px;
+    font-size: 12.5px;
+    color: var(--faint);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .theme-btn {
+    position: absolute;
+    top: 64px; right: 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: color .15s, border-color .15s;
+  }
+  .theme-btn:hover { color: var(--text); border-color: var(--faint); }
+
+  nav.toc {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 48px;
+  }
+  nav.toc .toc-title {
+    font-size: 12px;
+    letter-spacing: .12em;
+    color: var(--faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc li { margin: 5px 0; }
+  nav.toc a {
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color .15s;
+  }
+  nav.toc a:hover { border-bottom-color: var(--blue); }
+  nav.toc .sub { color: var(--muted); font-size: 13.5px; }
+
+  section { margin-bottom: 68px; scroll-margin-top: 24px; }
+  h2 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h2 .num {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .05em;
+  }
+  h2 + .h2sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 26px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 {
+    font-size: 16.5px;
+    font-weight: 600;
+    margin: 38px 0 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--blue);
+    line-height: 1.5;
+  }
+  h4 {
+    font-size: 14.5px;
+    font-weight: 600;
+    margin: 26px 0 8px;
+    color: var(--text);
+  }
+  p { margin: 0 0 14px; }
+  strong { font-weight: 600; }
+  em { font-style: normal; color: var(--blue); }
+
+  .callout {
+    background: var(--blue-bg);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin: 22px 0;
+  }
+  .callout.teal { background: var(--teal-bg); border-left-color: var(--teal); }
+  .callout.amber { background: var(--amber-bg); border-left-color: var(--amber); }
+  .callout.red { background: var(--red-bg); border-left-color: var(--red); }
+  .callout .label {
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .callout.teal .label { color: var(--teal); }
+  .callout.amber .label { color: var(--amber); }
+  .callout.red .label { color: var(--red); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .tbl-wrap { overflow-x: auto; margin: 20px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  thead th {
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--muted);
+    border-bottom: 1.5px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: var(--panel); }
+  td code, p code, li code {
+    background: var(--code-bg);
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12.5px;
+  }
+  .ok { color: var(--teal); font-weight: 600; }
+  .no { color: var(--faint); }
+  .mid { color: var(--amber); font-weight: 600; }
+  .hi { color: var(--blue); font-weight: 600; }
+
+  pre {
+    background: var(--fig-bg);
+    color: #d6d5d0;
+    border-radius: 10px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 18px 0;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  pre .cmt { color: #7f8a7a; }
+  pre .key { color: #85b7eb; }
+  pre .val { color: #fac775; }
+  pre .bad { color: #f09595; }
+
+  figure.fig {
+    margin: 26px 0;
+    background: var(--fig-bg);
+    border-radius: 12px;
+    padding: 20px 18px 14px;
+    border: 1px solid var(--line);
+  }
+  figure.fig svg { display: block; width: 100%; height: auto; }
+  figcaption {
+    font-size: 12.5px;
+    color: #8f8d87;
+    text-align: center;
+    margin-top: 12px;
+    line-height: 1.6;
+  }
+
+  ul, ol { margin: 0 0 16px; padding-left: 24px; }
+  li { margin: 6px 0; }
+  hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 40px 0;
+  }
+  .chain {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 13px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 22px;
+    line-height: 2;
+    color: var(--muted);
+    margin: 20px 0;
+    overflow-x: auto;
+  }
+  .chain b { color: var(--text); font-weight: 600; }
+
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--blue-bg);
+    color: var(--blue);
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .pill.teal { background: var(--teal-bg); color: var(--teal); }
+  .pill.amber { background: var(--amber-bg); color: var(--amber); }
+  .pill.red { background: var(--red-bg); color: var(--red); }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+
+  @media print {
+    body { background: #fff; color: #000; font-size: 11pt; }
+    .theme-btn, nav.toc { display: none; }
+    figure.fig { background: #fff; border: 1px solid #ddd; }
+    pre { background: #f5f5f5; color: #222; }
+    section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <button class="theme-btn" id="themeBtn">切换主题</button>
+  <div class="kicker">SfM 学习笔记 · 因子内部机理</div>
+  <h1>二元投影因子的内部理论</h1>
+  <p class="lede">
+    上一份文档讲了「04 的因子图为什么这么连」——那是<strong>图的结构</strong>。
+    这一份往下一层，钻进 <code>GenericProjectionFactor</code> 里面，看它 <code>evaluateError</code> 到底算了几步，
+    并逐条对上本质矩阵的 11 级台阶：哪些台阶是它的骨架，哪些台阶被它<strong>扔掉了</strong>，为什么扔得掉。
+  </p>
+  <div class="meta">
+    <span>主题：重投影误差 · 雅可比块结构 · 台阶映射</span>
+    <span>代码：src/04_two_view_ba.cpp · include/pnp_factors.h</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="toc-title">目录</div>
+  <ol>
+    <li><a href="#s1">一句话结论：骨架是台阶 1/2/3，被扔掉的是台阶 4/5/6</a>
+      <div class="sub">先建立整体印象，后面逐层展开</div>
+    </li>
+    <li><a href="#s2">因子内部的三步数学</a>
+      <div class="sub">外参变换 → 投影归一化 → 相减得残差</div>
+    </li>
+    <li><a href="#s3">为什么不需要 E：台阶 4/5/6 是「没有位姿时的替代工具」</a>
+      <div class="sub">消元的目的是什么，条件变了工具就没用了</div>
+    </li>
+    <li><a href="#s4">为什么必须是「二元」：一元与二元的雅可比差异</a>
+      <div class="sub">J<sub>X</sub> 与 J<sub>L</sub> · 交叉块 H<sub>XL</sub> 是 BA 的灵魂</div>
+    </li>
+    <li><a href="#s5">二元因子是台阶 7 / 8 / 11 的「共同父亲」</a>
+      <div class="sub">冻结不同的列，就得到不同的算法</div>
+    </li>
+    <li><a href="#s6">与 E 的隐含联系：1 个方程 vs 2 个方程</a>
+      <div class="sub">为什么因子保留的信息比 E 多一维</div>
+    </li>
+    <li><a href="#s7">实现陷阱：残差符号与雅可比必须同向</a>
+      <div class="sub">predicted − measured 还是反过来</div>
+    </li>
+    <li><a href="#s8">完整台账：11 个台阶在因子里的归属</a>
+      <div class="sub">一表收尾</div>
+    </li>
+  </ol>
+</nav>
+
+<!-- ================================================================== -->
+<section id="s1">
+  <h2><span class="num">01</span>一句话结论</h2>
+  <p class="h2sub">先给答案，再给推导。</p>
+
+  <div class="callout teal">
+    <div class="label">核心结论</div>
+    <p>
+      <strong>台阶 1、2、3 是二元投影因子的骨架</strong>——它们构成了误差函数的每一行；
+      <strong>台阶 4、5、6 被彻底扔掉了</strong>——因为它们的唯一存在理由是「在不知道 $(R,T)$ 的情况下消掉 $(R,T)$」，
+      而在 04 里 $(R,T)$ 本身就是待优化变量，没有任何东西需要被消掉。
+      至于台阶 7 / 8 / 11，它们是<strong>同一个因子在不同冻结方式下的三个特例</strong>。
+    </p>
+  </div>
+
+  <p>
+    换句话说：<strong>$E$ 是「没有位姿时用来求位姿的工具」，有了位姿，工具就该退役了。</strong>
+    这不矛盾，反而是流水线设计的必然——每一级台阶解决当前信息条件下的问题，
+    到了下一级，信息条件变了，上一级的手段就变成了历史包袱。
+  </p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 232" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="台阶1-3成为因子骨架，台阶4-6被弃用">
+      <title>台阶 1–6 在二元因子中的去留</title>
+      <text x="340" y="26" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">台阶 1–6 在二元投影因子中的去留</text>
+
+      <text x="40" y="52" font-family="sans-serif" font-size="11.5" fill="#9A9890">成为骨架</text>
+      <rect x="40" y="60" width="150" height="52" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="1.2"/>
+      <text x="115" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="600" fill="#9FE1CB">台阶 1 · 丢深度</text>
+      <text x="115" y="99" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">÷ Z<sub>c</sub> 归一化</text>
+
+      <rect x="200" y="60" width="150" height="52" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="1.2"/>
+      <text x="275" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="600" fill="#9FE1CB">台阶 2 · 同一投影</text>
+      <text x="275" y="99" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">两因子共享 L(i)</text>
+
+      <rect x="360" y="60" width="150" height="52" rx="8" fill="#085041" stroke="#5DCAA5" stroke-width="1.2"/>
+      <text x="435" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="600" fill="#9FE1CB">台阶 3 · 刚体变换</text>
+      <text x="435" y="99" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">Rᵀ(X − t)</text>
+
+      <rect x="510" y="60" width="130" height="52" rx="8" fill="#0C447C" stroke="#85B7EB" stroke-width="1.2"/>
+      <text x="575" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="600" fill="#B5D4F4">= 误差函数</text>
+      <text x="575" y="99" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">r ∈ ℝ²</text>
+
+      <text x="40" y="146" font-family="sans-serif" font-size="11.5" fill="#9A9890">被弃用（工具退役）</text>
+      <rect x="40" y="154" width="150" height="46" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="115" y="172" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#7a7872">台阶 4 · 叉乘消 T</text>
+      <text x="115" y="190" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b6e76">已有 T，无需消</text>
+
+      <rect x="200" y="154" width="150" height="46" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="275" y="172" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#7a7872">台阶 5 · 垂直消 λ</text>
+      <text x="275" y="190" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b6e76">λ 已显式为变量</text>
+
+      <rect x="360" y="154" width="150" height="46" rx="8" fill="#20232a" stroke="#4a4d55" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="435" y="172" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#7a7872">台阶 6 · 得 E</text>
+      <text x="435" y="190" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#6b6e76">E 的使命已完成</text>
+
+      <text x="510" y="180" font-family="sans-serif" font-size="11" fill="#6b6e76">（其产物 R,T 流入 04 的</text>
+      <text x="510" y="197" font-family="sans-serif" font-size="11" fill="#6b6e76">X(2) 初值，仅此而已）</text>
+    </svg>
+    <figcaption>台阶 1–3 建的是「误差怎么算」；台阶 4–6 建的是「没位姿时怎么凑出位姿」。04 只缺后者。</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================== -->
+<section id="s2">
+  <h2><span class="num">02</span>因子内部的三步数学</h2>
+  <p class="h2sub">把 <code>evaluateError</code> 一行行摊开成公式。</p>
+
+  <p>
+    04 用的是 GTSAM 自带的二元因子。它的 <code>evaluateError</code> 逻辑，写成公式只有三步。
+    设第 $j$ 台相机位姿为 $X_j=(R_j,\mathbf{t}_j)$（GTSAM 约定：<strong>相机→世界</strong>），
+    第 $i$ 个三维点为 $\mathbf{X}_i$（世界系）：
+  </p>
+
+  <h3>第一步：外参变换（世界 → 相机）</h3>
+  <p>
+    因为 GTSAM 的 <code>Pose3</code> 是「相机到世界」的变换，取逆才是「世界到相机」：
+  </p>
+  <p>$$\begin{bmatrix}X_c\\Y_c\\Z_c\end{bmatrix}
+     =R_j^{\top}\!\left(\mathbf{X}_i-\mathbf{t}_j\right)$$</p>
+
+  <h3>第二步：投影归一化（相机 → 像素）</h3>
+  <p>
+    先把齐次坐标除掉深度 $Z_c$（这一除就是台阶 1 说的「深度被丢掉」），再乘内参：
+  </p>
+  <p>$$\begin{bmatrix}u_{\text{pred}}\\v_{\text{pred}}\\1\end{bmatrix}
+     =\frac{1}{Z_c}\,K\begin{bmatrix}X_c\\Y_c\\Z_c\end{bmatrix}$$</p>
+  <p>
+    展开后就是最熟悉的针孔模型：
+    $u=f_x X_c/Z_c+c_x$，$v=f_y Y_c/Z_c+c_y$。
+    注意这里出现了 <strong>除法</strong>——这是整个误差函数非线性的根源，也是后面雅可比必须用链式法则的原因。
+  </p>
+
+  <h3>第三步：与实测相减得残差</h3>
+  <p>$$\mathbf{r}_j^i=\begin{bmatrix}u_{\text{pred}}\\v_{\text{pred}}\end{bmatrix}
+     -\begin{bmatrix}u_{\text{meas}}\\v_{\text{meas}}\end{bmatrix}\in\mathbb{R}^2$$</p>
+
+  <p>代码里对应的是这一句（<code>pnp_factors.h</code> 中的一元版本，逻辑与二元完全一致）：</p>
+
+  <pre><span class="cmt">// 返回 2 维重投影误差；H 是它对该位姿的 2x6 雅可比</span>
+gtsam::Vector evaluateError(<span class="key">const</span> gtsam::Pose3&amp; pose,
+                            gtsam::Matrix* H = <span class="key">nullptr</span>) <span class="key">const</span> <span class="key">override</span> {
+  gtsam::PinholeCameraCal3_S2 camera(pose, calib_);
+  <span class="key">const</span> gtsam::Point2 predicted =
+      camera.project2(worldPoint_, H, <span class="key">nullptr</span>);
+  <span class="key">return</span> gtsam::Vector(predicted - measured_);   <span class="cmt">// 2×1 残差</span>
+}</pre>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>台阶</th><th>理论在讲什么</th><th>在因子里的物理位置</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>拍照 = 丢深度，$\lambda\mathbf{x}$ 只剩方向</td><td>除以 $Z_c$，$\lambda$ 被消掉</td></tr>
+        <tr><td>2</td><td>两台相机拍同一个 3D 点</td><td>两个因子共享同一个 <code>L(i)</code> 键</td></tr>
+        <tr><td>3</td><td>$\lambda_2\mathbf{x}_2=R\lambda_1\mathbf{x}_1+T$</td><td>$R_j^\top(\mathbf{X}_i-\mathbf{t}_j)$ 这一步</td></tr>
+        <tr><td>4、5、6</td><td>叉乘消 $T$、消 $\lambda$、得 $E$</td><td class="no">因子中不存在</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout">
+    <div class="label">关键认知</div>
+    <p>
+      台阶 1–3 的核心是<strong>一个映射</strong>：$(\mathbf{X}, R, \mathbf{t})\mapsto(u,v)$。
+      投影因子正是把这个映射包装成一个可微函数。
+      <strong>11 级台阶里的一切代数技巧，都是为了在没有 $R,\mathbf{t}$ 的条件下绕开这个映射；而 BA 恰恰反过来，直接使用它。</strong>
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s3">
+  <h2><span class="num">03</span>为什么不需要 E</h2>
+  <p class="h2sub">台阶 4 / 5 / 6 的存在理由，和它消失的理由，是同一个。</p>
+
+  <p>
+    回看这三级台阶在做什么：
+  </p>
+  <ul>
+    <li><strong>台阶 4</strong>：$\mathbf{x}_2$ 左边叉乘 $\hat{\mathbf{T}}$，把 $\mathbf{T}$ 消掉；</li>
+    <li><strong>台阶 5</strong>：利用「法向量 ⊥ 平面」再消掉一个 $\lambda$；</li>
+    <li><strong>台阶 6</strong>：最后剩 $E=\hat{T}R$，得 $\mathbf{x}_2^\top E\mathbf{x}_1=0$。</li>
+  </ul>
+
+  <p>
+    三步操作的性质都是<strong>消元</strong>——把未知量从方程里挤出去。
+    这在「只有两张图、只有像素坐标、什么都不知道」的处境下是唯一出路，
+    因为在那个时刻，$(R,T)$ 本身还没有被求出来。
+  </p>
+
+  <div class="chain">
+<b>没有位姿时：</b>  观测 (u,v) → 只能先消掉未知量 → 得到 E → 分解 E → 才有 (R,T)
+<b>已有位姿时：</b>  观测 (u,v) + 位姿初值 → 直接代进 π(·) → 得到残差 r → 优化 (R,T)
+                  <span style="color:#7f8a7a">↑ 这一步完全不需要 E，也不需要任何消元</span></div>
+
+  <p>
+    <strong>所以 E 不是被 04「遗漏」了，而是被「超越了」。</strong>
+    它在流水线里的角色，是「冷启动阶段的点火装置」——
+    一旦引擎（位姿初值）转起来，点火装置就不需要再工作。
+  </p>
+
+  <div class="callout amber">
+    <div class="label">那台阶 4/5/6 是白学了吗</div>
+    <p>
+      完全没有。它们提供的是 <strong>04 的输入</strong>：
+      04 里的 <code>pose2Truth</code> 在真实管线中就是由 $E$ 分解（或五点法、或 PnP）得到的，
+      代码里的 <code>pose2Init</code> 加的扰动，模拟的正是「$E$ 分解做不完美」的那部分误差。
+      <strong>台阶 4–6 决定了 04 的起点有多好；台阶 11 决定了能从那个起点走多远。</strong>
+    </p>
+  </div>
+
+  <div class="callout red">
+    <div class="label">反过来看也有启发</div>
+    <p>
+      如果 04 只有两张图和纯像素观测、没有任何初值，它是<strong>优化不动的</strong>——
+      非线性优化需要初值，而初值只能从 $E$ 这条路来。
+      这就是为什么「SfM 前端（台阶 1–6）」和「后端（台阶 11）」不能互相替代，
+      一个负责从零到有初值，一个负责从粗到精。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s4">
+  <h2><span class="num">04</span>为什么必须是「二元」</h2>
+  <p class="h2sub">一元因子只能修相机；二元因子能同时修相机和点。差别全在雅可比。</p>
+
+  <p>把两份代码放在一起对比，区别只有一行模板参数：</p>
+
+  <pre><span class="cmt">// 01 号：一元 —— 三维点是常量，存在因子内部</span>
+<span class="key">class</span> PoseOnlyProjectionFactor : <span class="key">public</span> gtsam::NoiseModelFactorN&lt;gtsam::Pose3&gt;
+gtsam::Point3 worldPoint_;      <span class="cmt">// 常量，不进 Values</span>
+
+<span class="cmt">// 04 号：二元 —— 三维点也是变量，进 Values</span>
+GenericProjectionFactor&lt;Pose3, Point3, Cal3_S2&gt;</pre>
+
+  <p>
+    这不是「多传一个参数」那么简单，而是<strong>雅可比矩阵的行数从 6 列变成 9 列</strong>：
+  </p>
+
+  <p>$$\mathbf{r}=\pi(K,X_j,\mathbf{X}_i)-\mathbf{x}_{\text{meas}}
+     \;\Longrightarrow\;
+     J=\Big[\underbrace{\frac{\partial \mathbf{r}}{\partial X_j}}_{2\times6}\;,\;
+     \underbrace{\frac{\partial \mathbf{r}}{\partial \mathbf{X}_i}}_{2\times3}\Big]$$</p>
+
+  <p>
+    第一部分 $J_X$ 回答「相机挪一点，像素动多少」；第二部分 $J_L$ 回答「点挪一点，像素动多少」。
+    一元的因子只有前者，因为它假设点是绝对正确的。
+  </p>
+
+  <h3>交叉块 $H_{XL}$ 是 BA 的灵魂</h3>
+  <p>单个因子往法方程里贡献三个块：</p>
+  <p>$$H_{XX}=J_X^\top\Sigma^{-1}J_X,\qquad
+     H_{XL}=J_X^\top\Sigma^{-1}J_L,\qquad
+     H_{LL}=J_L^\top\Sigma^{-1}J_L$$</p>
+
+  <p>
+    其中 $H_{XL}$ 是<strong>二元因子独有的产物</strong>。它的物理含义是：
+    <em>「如果我移动相机，点应该跟着怎么动才最省误差」</em>。
+    有了这个耦合项，位姿修正和点坐标修正就是<strong>同时</strong>进行的：
+  </p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>一元因子（01 号）</th><th>二元因子（04 号）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>变量</td><td>仅 <code>Pose3</code></td><td><code>Pose3</code> + <code>Point3</code></td></tr>
+        <tr><td>雅可比</td><td>$J_X\in\mathbb{R}^{2\times6}$</td><td>$J_X\in\mathbb{R}^{2\times6}$，$J_L\in\mathbb{R}^{2\times3}$</td></tr>
+        <tr><td>Hessian 结构</td><td>块对角，各相机独立</td><td>交叉块 $H_{XL}$ 把相机和点连成网</td></tr>
+        <tr><td>语义</td><td>点被认为绝对正确</td><td>点和位姿<strong>都可能错</strong></td></tr>
+        <tr><td>典型任务</td><td>PnP / resectioning</td><td>Bundle Adjustment</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 268" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一元与二元因子的Hessian块结构对比">
+      <title>一元与二元因子的 Hessian 块结构</title>
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <text x="340" y="24" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">Hessian 块结构：一元 vs 二元</text>
+
+      <text x="60" y="52" font-family="sans-serif" font-size="12" font-weight="600" fill="#B5D4F4">一元因子</text>
+      <text x="60" y="70" font-family="sans-serif" font-size="11" fill="#7a7872">只有 H_XX</text>
+      <rect x="60" y="82" width="64" height="52" rx="4" fill="#0C447C" stroke="#85B7EB" stroke-width="1"/>
+      <text x="92" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">H_XX</text>
+      <rect x="128" y="82" width="64" height="52" rx="4" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+      <text x="160" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#55585f">0</text>
+      <rect x="60" y="138" width="64" height="52" rx="4" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+      <text x="92" y="168" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#55585f">0</text>
+      <rect x="128" y="138" width="64" height="52" rx="4" fill="#20232a" stroke="#4a4d55" stroke-width="1"/>
+      <text x="160" y="168" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#55585f">—</text>
+      <text x="60" y="212" font-family="sans-serif" font-size="11" fill="#7a7872">相机之间互不影响</text>
+
+      <path d="M224 136 L268 136" fill="none" stroke="#888780" stroke-width="1.2" marker-end="url(#a2)"/>
+
+      <text x="300" y="52" font-family="sans-serif" font-size="12" font-weight="600" fill="#FAC775">二元因子</text>
+      <text x="300" y="70" font-family="sans-serif" font-size="11" fill="#7a7872">多出交叉块</text>
+      <rect x="300" y="82" width="64" height="52" rx="4" fill="#0C447C" stroke="#85B7EB" stroke-width="1"/>
+      <text x="332" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">H_XX</text>
+      <rect x="368" y="82" width="64" height="52" rx="4" fill="#633806" stroke="#EF9F27" stroke-width="1.2"/>
+      <text x="400" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#FAC775">H_XL</text>
+      <rect x="300" y="138" width="64" height="52" rx="4" fill="#633806" stroke="#EF9F27" stroke-width="1.2"/>
+      <text x="332" y="168" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#FAC775">H_LX</text>
+      <rect x="368" y="138" width="64" height="52" rx="4" fill="#085041" stroke="#5DCAA5" stroke-width="1"/>
+      <text x="400" y="168" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">H_LL</text>
+      <text x="300" y="212" font-family="sans-serif" font-size="11" fill="#7a7872">相机与点互相牵制</text>
+
+      <text x="472" y="100" font-family="sans-serif" font-size="12" fill="#D3D1C7">位姿和点一起更新，</text>
+      <text x="472" y="122" font-family="sans-serif" font-size="12" fill="#D3D1C7">不必交替跑 PnP 和</text>
+      <text x="472" y="144" font-family="sans-serif" font-size="12" fill="#D3D1C7">三角化。</text>
+      <text x="472" y="176" font-family="sans-serif" font-size="11" fill="#7a7872">这就是 BA 优于交替</text>
+      <text x="472" y="194" font-family="sans-serif" font-size="11" fill="#7a7872">优化的数学根源。</text>
+    </svg>
+    <figcaption>交叉块 $H_{XL}$ 让「动相机」和「动点」成为同一个线性系统里的耦合决策。</figcaption>
+  </figure>
+
+  <div class="callout">
+    <div class="label">一句话记住</div>
+    <p>
+      <strong>一元因子在问「相机错了多少」，二元因子在问「相机和点谁错了、各错多少」。</strong>
+      后者是 BA 的全部意义。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s5">
+  <h2><span class="num">05</span>二元因子是台阶 7 / 8 / 11 的共同源头</h2>
+  <p class="h2sub">冻结不同的列，就切换成不同的算法。</p>
+
+  <p>
+    二元因子的雅可比有 9 列：前 6 列属于相机，后 3 列属于点。
+    「固定某个变量」在数学上就是<strong>把对应的那几列从雅可比里删掉</strong>
+    （或者说，不给它分配更新量）。
+  </p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 680 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="雅可比冻结方式对应三种算法">
+      <title>冻结不同雅可比列得到三种算法</title>
+      <text x="340" y="24" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="600" fill="#E8E7E2">同一个 2×9 雅可比，冻结不同列 = 不同算法</text>
+
+      <text x="40" y="58" font-family="sans-serif" font-size="11.5" fill="#9A9890">J = [ ∂r/∂X (6 列) | ∂r/∂L (3 列) ]</text>
+      <rect x="200" y="44" width="180" height="26" rx="4" fill="#0C447C" stroke="#85B7EB" stroke-width="1"/>
+      <text x="290" y="62" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">∂r/∂X  ·  6 列</text>
+      <rect x="384" y="44" width="96" height="26" rx="4" fill="#085041" stroke="#5DCAA5" stroke-width="1"/>
+      <text x="432" y="62" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">∂r/∂L · 3</text>
+
+      <text x="40" y="112" font-family="sans-serif" font-size="12" font-weight="600" fill="#9FE1CB">台阶 7 三角化</text>
+      <rect x="200" y="98" width="180" height="26" rx="4" fill="#20232a" stroke="#4a4d55" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="290" y="116" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#55585f">冻结（位姿已知）</text>
+      <rect x="384" y="98" width="96" height="26" rx="4" fill="#085041" stroke="#5DCAA5" stroke-width="1.4"/>
+      <text x="432" y="116" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">解 L</text>
+      <text x="500" y="116" font-family="sans-serif" font-size="11" fill="#7a7872">fix poses + free points</text>
+
+      <text x="40" y="162" font-family="sans-serif" font-size="12" font-weight="600" fill="#B5D4F4">台阶 8 PnP</text>
+      <rect x="200" y="148" width="180" height="26" rx="4" fill="#0C447C" stroke="#85B7EB" stroke-width="1.4"/>
+      <text x="290" y="166" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">解 X</text>
+      <rect x="384" y="148" width="96" height="26" rx="4" fill="#20232a" stroke="#4a4d55" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="432" y="166" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#55585f">冻结（点已知）</text>
+      <text x="500" y="166" font-family="sans-serif" font-size="11" fill="#7a7872">fix points + free pose</text>
+
+      <text x="40" y="212" font-family="sans-serif" font-size="12" font-weight="600" fill="#FAC775">台阶 11 BA</text>
+      <rect x="200" y="198" width="180" height="26" rx="4" fill="#0C447C" stroke="#85B7EB" stroke-width="1.4"/>
+      <text x="290" y="216" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#B5D4F4">解 X</text>
+      <rect x="384" y="198" width="96" height="26" rx="4" fill="#085041" stroke="#5DCAA5" stroke-width="1.4"/>
+      <text x="432" y="216" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#9FE1CB">解 L</text>
+      <text x="500" y="216" font-family="sans-serif" font-size="11" fill="#7a7872">free both（再加基准先验）</text>
+
+      <line x1="40" y1="244" x2="640" y2="244" stroke="#3a3d45" stroke-width="1"/>
+      <text x="40" y="266" font-family="sans-serif" font-size="11.5" fill="#9A9890">三者共用同一份残差函数 r = π(K,X,L) − x，只差「谁被允许动」。</text>
+      <text x="40" y="282" font-family="sans-serif" font-size="11.5" fill="#7a7872">这正是 04 文件头注释所说的「同一张图，只改钉死谁」。</text>
+    </svg>
+    <figcaption>台阶 7 用 DLT 闭式解，台阶 8 用 EPnP，台阶 11 用 LM——但在因子图里，它们是同一个因子的三种取值姿势。</figcaption>
+  </figure>
+
+  <p>
+    这解释了一个新手常有的困惑：<strong>为什么讲义把三角化和 BA 讲成两个完全不同的算法？</strong>
+    因为传统实现里它们确实是两套代码（DLT 用 SVD，BA 用 LM）。
+    但那是<strong>历史实现的分裂</strong>，不是<strong>数学本质的分裂</strong>。因子图把它们统一回了一个东西。
+  </p>
+
+  <div class="callout teal">
+    <div class="label">顺着这个思路再看一处代码</div>
+    <p>
+      04 里的 <code>triangulate()</code> 是手写的 DLT，没有走因子图。
+      这说明即便是统一视角下，<strong>闭式解仍然值得保留</strong>——因为它不需要初值、不需要迭代、一次 SVD 就出结果，
+      正好用来给 BA 提供点云初值。统一是<strong>理解上的统一</strong>，不是<strong>实现上的替换</strong>。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s6">
+  <h2><span class="num">06</span>与 E 的隐含联系：1 个方程 vs 2 个方程</h2>
+  <p class="h2sub">为什么因子保留的信息比本质矩阵还多。</p>
+
+  <p>
+    表面看，台阶 6 出的结论 $\mathbf{x}_2^\top E\,\mathbf{x}_1=0$ 和重投影误差 $\mathbf{r}=0$ 都是「对不上就是错」，
+    但它们的<strong>维度不同</strong>：
+  </p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th>本质矩阵约束</th><th>二元投影因子</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>方程</td><td>$\mathbf{x}_2^\top E\,\mathbf{x}_1=0$</td><td>$\mathbf{r}\in\mathbb{R}^2$，两个分量都为零</td></tr>
+        <tr><td>维数</td><td><strong>1</strong> 个标量约束</td><td><strong>2</strong> 个标量约束</td></tr>
+        <tr><td>为什么少</td><td>$\lambda$ 被消掉，深度信息丢失</td><td>$\lambda$ 由 $\mathbf{X}_i$ 显式承载，信息保留</td></tr>
+        <tr><td>能求什么</td><td>只能求 $E$（进而求相对位姿）</td><td>能同时求位姿<strong>和</strong>三维点</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    这就是<strong>为什么光靠 $E$ 求不出三维点</strong>：消掉 $\lambda$ 的代价，就是把深度的信息一起扔了。
+    而 04 里把 $\mathbf{X}_i$ 当作变量，等于把 $\lambda$ 捡了回来——
+    所以它能三角化，而 $E$ 不能。
+  </p>
+
+  <div class="callout amber">
+    <div class="label">一句话</div>
+    <p>
+      <strong>$E$ 是「投影方程的影子」：它把三维的约束投影到二维、再压成一维。
+      二元因子是「投影方程本身」：它保留全部信息。</strong>
+      投影越长信息越少，这就是台阶 6 之后必须回头补三角化的根本原因。
+    </p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section id="s7">
+  <h2><span class="num">07</span>实现陷阱：残差符号</h2>
+  <p class="h2sub">一个能让 LM 朝反方向跑的低级错误。</p>
+
+  <p>对比两处代码的写法：</p>
+
+  <pre><span class="cmt">// 04 号 / pnp_factors.h</span>
+<span class="key">return</span> gtsam::Vector(predicted - measured_);   <span class="cmt">// 预测 − 实测</span></pre>
+
+  <p>
+    数学上 <code>predicted − measured</code> 和 <code>measured − predicted</code> 有什么区别？
+    <strong>平方后完全一样</strong>（$\|\mathbf{r}\|^2$ 相同），所以目标函数不变。
+    但<strong>雅可比的符号会跟着变</strong>。
+  </p>
+
+  <p>
+    LM 更新时需要 $J^\top J\,\delta=-J^\top\mathbf{r}$。
+    如果你写了 $\mathbf{r}=\mathbf{x}_{\text{meas}}-\pi(\cdot)$，但雅可比按 $\pi(\cdot)$ 对变量的导数来算（也就是漏了一个负号），
+    那 $J$ 和 $\mathbf{r}$ 的符号就不匹配，$J^\top\mathbf{r}$ 的方向会反——
+    优化器会朝<strong>增大</strong>误差的方向走，表现为误差上升或震荡。
+  </p>
+
+  <div class="callout red">
+    <div class="label">自己写因子时的检查清单</div>
+    <ul style="margin-bottom:0">
+      <li>残差符号和雅可比符号必须<strong>同源</strong>：要么都用 $J=\partial\mathbf{r}/\partial x$，要么都是取反后的一致版本；</li>
+      <li>用 GTSAM 的 <code>numericalDerivative</code> 对自己写的解析雅可比做一次数值校验；</li>
+      <li>先跑「零噪声 + 真值初值」，如果误差不趋零而趋大，八成是符号问题。</li>
+    </ul>
+  </div>
+
+  <p>
+    04 用 GTSAM 自带的 <code>GenericProjectionFactor</code>，符号是内部保证的，所以不用担心；
+    但一旦你自己实现因子（就像 <code>pnp_factors.h</code> 那样），这就是第一号坑。
+  </p>
+</section>
+
+<!-- ================================================================== -->
+<section id="s8">
+  <h2><span class="num">08</span>完整台账：11 个台阶在因子里的归属</h2>
+  <p class="h2sub">一表收尾，可作为复习提纲。</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th>台阶</th><th>内容</th><th>在二元因子中的角色</th><th>归属</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>拍照丢深度</td><td>除以 $Z_c$</td><td class="ok">骨架</td></tr>
+        <tr><td>2</td><td>两视图看同一点</td><td>共享 <code>L(i)</code> 键</td><td class="ok">骨架</td></tr>
+        <tr><td>3</td><td>$\lambda_2\mathbf{x}_2=R\lambda_1\mathbf{x}_1+T$</td><td>$R_j^\top(\mathbf{X}_i-\mathbf{t}_j)$</td><td class="ok">骨架</td></tr>
+        <tr><td>4</td><td>叉乘消 $T$</td><td>—</td><td class="no">退役</td></tr>
+        <tr><td>5</td><td>垂直消 $\lambda$</td><td>—</td><td class="no">退役</td></tr>
+        <tr><td>6</td><td>得 $E$，$\mathbf{x}_2^\top E\mathbf{x}_1=0$</td><td>—（产物作为初值来源）</td><td class="no">退役</td></tr>
+        <tr><td>7</td><td>三角化</td><td>冻结 $J_X$，只解 $J_L$</td><td class="mid">特例</td></tr>
+        <tr><td>8</td><td>PnP / resectioning</td><td>冻结 $J_L$，只解 $J_X$</td><td class="mid">特例</td></tr>
+        <tr><td>9</td><td>新相机三角化更多点</td><td>更多 <code>L(i)</code> 的行</td><td class="mid">特例</td></tr>
+        <tr><td>10</td><td>增量循环</td><td>不断往图里 add 因子</td><td class="mid">流程</td></tr>
+        <tr><td>11</td><td>BA 全局优化</td><td>两列都解 + 基准先验</td><td class="ok">主体</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>最后用一条链路总结这层关系：</p>
+
+  <div class="chain">
+台阶 1–6    ── 建出<b>投影映射</b>并在无初值时<b>点火求初值</b>
+                  │
+                  ├─ 台阶 1/2/3  ──────────────→  成为<b>二元因子的残差函数</b>
+                  └─ 台阶 4/5/6 的产物 (R,T)  ──→  成为<b>X(2) 的初值</b>
+                                                  │
+台阶 7–10   ── 用初值<b>建图、加点、加相机</b>  ──┤
+                                                  │
+台阶 11     ── 在同一张图上<b>解 X 和 L 两列</b>  ──→  收敛到自洽解</div>
+
+  <hr>
+
+  <p>
+    <strong>一句话收尾：</strong>
+    二元投影因子不是什么新理论，它就是<strong>台阶 1–3 那个映射的可微包装</strong>。
+    它之所以是「二元」，是因为 BA 要同时修相机和点；它之所以「不用 E」，是因为 E 的全部价值在于无位姿时凑出位姿。
+    台阶 4–6 是它的<strong>前置条件</strong>，台阶 7/8 是它的<strong>两种冻结姿势</strong>，台阶 11 是它的<strong>完整形态</strong>。
+  </p>
+</section>
+
+<footer>
+  <p>配套文件：<code>src/04_two_view_ba.cpp</code> · <code>include/pnp_factors.h</code> · <code>docs/two_view_ba_vs_steps.html</code> · <code>docs/triangulation_svd_explained.html</code></p>
+  <p>公式由 MathJax 渲染（需联网）；主题按钮可切换 跟随系统 / 浅色 / 深色。</p>
+</footer>
+
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeBtn');
+    var root = document.documentElement;
+    var order = ['auto', 'light', 'dark'];
+    var label = { auto: '主题：跟随系统', light: '主题：浅色', dark: '主题：深色' };
+    var saved = null;
+    try { saved = localStorage.getItem('bf-theme'); } catch (e) {}
+    if (saved && order.indexOf(saved) >= 0) {
+      root.setAttribute('data-theme', saved);
+      btn.textContent = label[saved];
+    } else {
+      btn.textContent = label.auto;
+    }
+    btn.addEventListener('click', function () {
+      var cur = root.getAttribute('data-theme') || 'auto';
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      root.setAttribute('data-theme', next);
+      btn.textContent = label[next];
+      try { localStorage.setItem('bf-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>
