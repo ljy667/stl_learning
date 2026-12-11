@@ -5,6 +5,7 @@
 #include <mujoco/mujoco.h>
 
 #include <memory>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -76,6 +77,7 @@ class MjControlSystem {
   ControllerManager& controller(const std::string& name);
   const std::vector<ControllerManager>& controllers() const { return controllers_; }
   void Step();
+  void SetStepCheck(std::function<void()> check);
   // 在 mj_resetData / 外部重定位后调用，清除旧命令并锁存新姿态。
   void Reset();
 
@@ -85,6 +87,8 @@ class MjControlSystem {
   std::vector<std::unique_ptr<MjHWInterface>> hardware_;
   std::vector<ControllerManager> controllers_;
   gtsam::Vector acceleration_, torque_;
+  std::function<void()> check_;
+  std::vector<mjtNum> backup_;
 };
 
 }  // namespace p10

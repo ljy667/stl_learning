@@ -1,12 +1,13 @@
 // P1.0 拆码垛工作站的独立查看器和几何回归测试。关节零位对应 IGES 装配姿态。
 //
 // 默认打开轻量整站。左键拖法兰十字或吸盘，用 GPMP2 规划六轴运动。
-// 按 1–6 选轴，左右方向键点动，Home 恢复 CAD 姿态。
+// 按 1–6 选轴，左右方向键点动，Home 恢复 CAD 姿态，B 显示/隐藏规划碰撞球。
 // --boxes layout.csv 装入手工箱单。--inspect-base 从肩部近景启动，
 // --check 无窗口检验箱体、几何、运动学和拖拽跟踪。
 // 两种入口都支持 --full-detail，以同一套装配和关节定义加载全精度网格。
 
 #include "mj_gl_viewer.hpp"
+#include "collision_spheres_viz.hpp"
 #include "p10_sim/flange_drag.hpp"
 
 #include <algorithm>
@@ -414,7 +415,7 @@ bool CheckFlangeDrag(p10::Station& station) {
   const auto* model = station.model();
   auto* data = station.data();
   station.Reset();
-  const auto home = station.ReadFlangePose();
+  const auto home = station.ReadTipPose();
   mjvCamera camera;
   mjv_defaultFreeCamera(model, &camera);
   mju_copy3(camera.lookat, home.translation().data());
@@ -476,20 +477,30 @@ bool CheckFlangeDrag(p10::Station& station) {
   if (!finish()) return false;
   const double mpp = camera.distance * pixel_angle;
   const gtsam::Point3 expected = home.translation() + mpp * (dx * right - dy * up);
-  const auto actual = station.ReadFlangePose();
+  const auto actual = station.ReadTipPose();
   const double ep = (actual.translation() - expected).norm();
   const double er = home.rotation().localCoordinates(actual.rotation()).norm();
-  std::printf("Flange drag from CAD home: %.3f mm, %.4f deg\n", ep * 1000, er / kDeg);
+  std::printf("Tool tip drag from CAD home: %.3f mm, %.4f deg\n", ep * 1000, er / kDeg);
   if (data->time <= 0 || ep > 0.001 || er > 0.002) return false;
 
   // 按住左键时也要有实际运动。随后拖到工作空间外，拒绝目标并保持关节角。
   station.Reset();
   if (!drag.Begin(scene, opt, w, h, w / 2, h / 2)) return false;
   drag.Move(w / 2 + dx, h / 2 + dy, false);
-  if (!finish() || (station.ReadFlangePose().translation() - expected).norm() > 0.001) return false;
+  if (!finish() || (station.ReadTipPose().translation() - expected).norm() > 0.001) return false;
   const gtsam::Vector before_rejection = station.ReadPosition();
   drag.Move(w * 2, h / 2, true);
   if (!finish() || station.ReadPosition() != before_rejection) return false;
+
+  // 用户已松手，感知在求解期间发布相同内容的新快照。旧解必须丢弃，
+  // 拖拽控制器随后从实测位置重新求解并走到刚才的目标。
+  station.Reset();
+  if (!drag.Begin(scene, opt, w, h, w / 2, h / 2)) return false;
+  drag.Move(w / 2 + dx, h / 2 + dy, true);
+  drag.Tick(0);
+  station.collision().SetExternalSdf(*station.collision().Snapshot().field);
+  if (!finish() || (station.ReadTipPose().translation() - expected).norm() > 0.001) return false;
+  station.collision().UseStationSdf();
 
   // Home / 点动取消后，即使后台任务稍后成功，也不能覆盖当前关节状态。
   station.Reset();
@@ -500,19 +511,207 @@ bool CheckFlangeDrag(p10::Station& station) {
   return finish() && data->time == 0.0 && station.ReadPosition().isZero();
 }
 
+// 直接读取规划快照的同一网格。只在 mjvScene 添加装饰几何，不改变动力学。
+// 红色为切片内已占据位置，黄色为距表面一个体素以内的位置。
+void DrawSdfSlice(mjvScene& scene, const coll::SdfField& f, int z) {
+  const int stride = std::max(1, (std::max(f.nx(), f.ny()) + 63) / 64);
+  const mjtNum half[] = {0.45 * stride * f.cellSize(), 0.45 * stride * f.cellSize(),
+                         0.04 * f.cellSize()};
+  for (int y = 0; y < f.ny(); y += stride)
+    for (int x = 0; x < f.nx(); x += stride) {
+      const double d = f.at(x,y,z);
+      if (d > f.cellSize() || scene.ngeom >= scene.maxgeom) continue;
+      const float rgba[] = {1.f, d <= 0 ? .16f : .78f, .1f, .55f};
+      const auto p = f.cellCenter(x,y,z);
+      mjv_initGeom(&scene.geoms[scene.ngeom++], mjGEOM_BOX, half, p.data(), nullptr, rgba);
+    }
+}
+
+// B 开启时淡化吸具外壳，使内部的球可见。scene 是本帧的绘制副本，
+// 引用（&）让这里直接改这帧的颜色；下一帧 updateScene 会恢复 CAD 材质。
+int DrawStationSpheres(const mjModel& model, const mjData& data, int tool_body,
+                       const gpmp2::ArmModel& arm, collviz::CollisionSpheresViz& spheres,
+                       mjvScene& scene) {
+  if (!spheres.visible()) return 0;
+  const int first_sphere = scene.ngeom;
+  for (int i = 0; i < first_sphere; ++i) {
+    auto& geom = scene.geoms[i];
+    if (geom.objtype == mjOBJ_GEOM && model.geom_bodyid[geom.objid] == tool_body) {
+      geom.rgba[3] = 0.05f;
+      geom.transparent = 1;
+    }
+  }
+  const int drawn = spheres.render(&model, &data, &scene, 0.18f);
+  for (int i = 0; i < drawn; ++i) {
+    if (arm.sphere_link_id(i) == kAxes - 1 && arm.sphere_radius(i) > 0) {
+      auto& ball = scene.geoms[first_sphere + i];
+      ball.rgba[3] = 1.0f;
+      ball.transparent = 0;
+    }
+  }
+  return drawn;
+}
+
+// 高亮发生环境碰撞的候选球。规划失败时手臂可能还在起点，因此球心使用
+// 检测时保存的世界坐标；与当前姿态的连杆球一起显示。
+void DrawRejectedSphere(mjvScene& scene, const p10::RejectedSphere& sphere) {
+  if (scene.ngeom >= scene.maxgeom) return;
+  // 边缘查询点的数学半径为零，失败时用一个 2 mm 标记显示它的位置。
+  const double radius = std::max(0.002, sphere.radius);
+  const mjtNum size[3] = {radius, radius, radius};
+  const float color[4] = {1.f, .02f, .80f, .85f};
+  auto& geom = scene.geoms[scene.ngeom++];
+  mjv_initGeom(&geom, mjGEOM_SPHERE, size, sphere.center.data(), nullptr, color);
+  geom.category = mjCAT_DECOR;
+  geom.transparent = 1;
+}
+
+// 规划的吸盘末端轨迹，不管成功还是失败都能画出来直观看出「它想怎么走」。
+// 相邻支撑点间用细线段连起来，颜色由调用方指定（成功/失败用不同色区分，
+// 也和上面的洋红拒绝球区分开）。
+void DrawPath(mjvScene& scene, const std::vector<gtsam::Point3>& path, const float color[4]) {
+  constexpr double kWidth = 0.004;
+  for (size_t i = 1; i < path.size() && scene.ngeom < scene.maxgeom; ++i) {
+    auto& geom = scene.geoms[scene.ngeom++];
+    mjv_connector(&geom, mjGEOM_CAPSULE, kWidth, path[i - 1].data(), path[i].data());
+    std::copy(color, color + 4, geom.rgba);
+    geom.category = mjCAT_DECOR;
+    geom.transparent = 1;
+  }
+}
+
+// 对每个运动 CAD 零件分别抽取三角面的顶点、边中点和面内点；
+// 只允许所属连杆的球覆盖该点，避免相邻连杆在零位偶然重叠掩盖漏包。
+bool CheckSphereFit(const p10::CollisionSnapshot& snapshot, const mjData& data,
+                    const std::vector<gtsam::Point3>& centers) {
+  const auto& model = *snapshot.model;
+  const auto& arm = *snapshot.arm;
+  int samples = 0;
+  size_t body_spheres = 0;
+  for (size_t link = 0; link < snapshot.bodies.size(); ++link) {
+    std::vector<size_t> spheres;
+    const double max_radius = link == kAxes - 1 ? 0.060 : 0.125;
+    for (size_t i = 0; i < centers.size(); ++i) {
+      if (arm.sphere_link_id(i) != link) continue;
+      const double r = arm.sphere_radius(i);
+      if (!std::isfinite(r) || r < 0 || r > max_radius || (r == 0 && link != kAxes - 1)) return false;
+      spheres.push_back(i);
+    }
+    const int b = snapshot.bodies[link];
+    if (spheres.empty()) return false;
+    Eigen::AlignedBox3d tool_extent;
+    const Eigen::Map<const Eigen::Matrix<double,3,3,Eigen::RowMajor>> rotation(data.xmat + 9*b);
+    const Eigen::Map<const gtsam::Point3> origin(data.xpos + 3*b);
+    if (link == kAxes - 1) {
+      // 独立从底板、吸嘴的 CAD 顶点读尺寸，在工具坐标系检验真实绘制的球。
+      const int plate_mesh = mj_name2id(&model, mjOBJ_MESH, "part_026");
+      const int nozzle_mesh = mj_name2id(&model, mjOBJ_MESH, "part_042");
+      Eigen::AlignedBox3d plate;
+      double tip = std::numeric_limits<double>::infinity();
+      for (int g = model.body_geomadr[b]; g < model.body_geomadr[b] + model.body_geomnum[b]; ++g) {
+        const int mesh = model.geom_dataid[g];
+        if (mesh != plate_mesh && mesh != nozzle_mesh) continue;
+        for (int j = 0; j < model.mesh_vertnum[mesh]; ++j) {
+          const float* v = model.mesh_vert + 3 * (model.mesh_vertadr[mesh] + j);
+          const mjtNum vertex[] = {v[0], v[1], v[2]};
+          gtsam::Point3 world;
+          mju_mulMatVec3(world.data(), data.geom_xmat + 9*g, vertex);
+          mju_addTo3(world.data(), data.geom_xpos + 3*g);
+          const gtsam::Point3 local = rotation.transpose() * (world - origin);
+          if (mesh == plate_mesh) plate.extend(local);
+          else tip = std::min(tip, local.z());
+        }
+      }
+      if (plate.isEmpty() || !std::isfinite(tip)) return false;
+      int pad_balls = 0;
+      double side_gap = std::numeric_limits<double>::infinity();
+      for (const auto& group : *snapshot.tool) tool_extent.extend(group.bounds);
+      for (size_t i : spheres) {
+        const gtsam::Point3 p = rotation.transpose() * (centers[i] - origin);
+        const double r = arm.sphere_radius(i);
+        if ((p.array() - r < tool_extent.min().array() - 1e-7).any() ||
+            (p.array() + r > tool_extent.max().array() + 1e-7).any()) return false;
+        if (r == 0) continue;
+        for (int axis : {0, 1})
+          side_gap = std::min({side_gap, p[axis] - r - plate.min()[axis],
+                               plate.max()[axis] - p[axis] - r});
+        const double face_gap = p.z() - r - tip;
+        if (face_gap < 0.0019) return false;
+        if (face_gap < 0.003 && r >= 0.05) ++pad_balls;
+      }
+      if (pad_balls != 14 || side_gap < 0.0019) return false;
+      const auto points = std::count_if(spheres.begin(), spheres.end(),
+          [&](size_t i) { return arm.sphere_radius(i) == 0; });
+      if (points == 0 || points == static_cast<int>(spheres.size())) return false;
+      std::printf("J6: %d pad spheres, %zu neck spheres, %d rim points, side gap %.2f mm\n",
+                  pad_balls, spheres.size() - points - pad_balls, static_cast<int>(points), side_gap * 1000);
+    } else {
+      std::printf("J%zu: %zu link spheres\n", link + 1, spheres.size());
+      body_spheres += spheres.size();
+    }
+    for (int g = model.body_geomadr[b]; g < model.body_geomadr[b] + model.body_geomnum[b]; ++g) {
+      const int mesh = model.geom_dataid[g];
+      const int count = model.mesh_facenum[mesh];
+      for (int f = 0; f < count; f += std::max(1, count / 24)) {
+        const int* face = model.mesh_face + 3 * (model.mesh_faceadr[mesh] + f);
+        std::array<gtsam::Point3, 3> v;
+        for (int j = 0; j < 3; ++j) {
+          const float* vertex = model.mesh_vert + 3 * (model.mesh_vertadr[mesh] + face[j]);
+          const mjtNum local[] = {vertex[0], vertex[1], vertex[2]};
+          mju_mulMatVec3(v[j].data(), data.geom_xmat + 9 * g, local);
+          mju_addTo3(v[j].data(), data.geom_xpos + 3 * g);
+        }
+        const std::array<gtsam::Point3, 3> points = {
+            v[0], (v[0] + v[1]) / 2, (v[0] + v[1] + v[2]) / 3};
+        for (const auto& p : points) {
+          bool covered = false;
+          if (link == kAxes - 1) {
+            // 吸具大球之间的间隙及底板锐边由占用小格保护。
+            const gtsam::Point3 local = rotation.transpose() * (p - origin);
+            for (const auto& group : *snapshot.tool) {
+              if (group.bounds.exteriorDistance(local) > 1e-7) continue;
+              for (const auto& cell : group.cells)
+                if (cell.exteriorDistance(local) <= 1e-7) { covered = true; break; }
+              if (covered) break;
+            }
+          } else {
+            covered = std::any_of(spheres.begin(), spheres.end(), [&](size_t i) {
+              return mju_dist3(centers[i].data(), p.data()) <= arm.sphere_radius(i) + 1e-7;
+            });
+          }
+          if (!covered) {
+            std::fprintf(stderr, "Uncovered CAD sample: J%zu, geom %d, face %d\n", link + 1, g, f);
+            return false;
+          }
+          ++samples;
+        }
+      }
+    }
+  }
+  std::printf("Link spheres and tool cells cover %d CAD vertex, edge and face samples\n", samples);
+  // 兼顾覆盖率和球数，避免恢复成一个占用格对应一个球的密集布局。
+  return samples > 0 && body_spheres <= 400;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) try {
-  bool check = false, inspect_base = false, full_detail = false;
+  bool check = false, check_collision = false, inspect_base = false, full_detail = false;
   std::string layout;
+  std::string sdf_file;
+  bool show_sdf = false, show_spheres = false;
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg = argv[i];
     if (arg == "--full-detail") full_detail = true;
     else if (arg == "--inspect-base") inspect_base = true;
     else if (arg == "--check") check = true;
+    else if (arg == "--check-collision") check_collision = true;
     else if (arg == "--boxes" && i + 1 < argc) layout = argv[++i];
+    else if (arg == "--sdf" && i + 1 < argc) sdf_file = argv[++i];
+    else if (arg == "--show-sdf") show_sdf = true;
+    else if (arg == "--show-spheres") show_spheres = true;
     else {
-      std::fprintf(stderr, "Usage: p10_station_test [--check | --inspect-base] [--full-detail] [--boxes layout.csv]\n");
+      std::fprintf(stderr, "Usage: p10_station_test [--check | --check-collision | --inspect-base] [--full-detail] [--boxes layout.csv] [--sdf world.txt] [--show-sdf] [--show-spheres]\n");
       return 2;
     }
   }
@@ -524,7 +723,18 @@ int main(int argc, char** argv) try {
       p10::CompileBoxScene(MUJOCO_TEST_MODEL_DIR "/p10_station.xml", full_detail,
                            p10::ReadBoxLayout(layout)));
   auto* model = station.model();
+  if (!sdf_file.empty()) station.collision().SetExternalSdf(p10::ReadExternalSdf(sdf_file));
   auto* data = station.data();
+  // 用规划器的球模型和六轴实际反馈绘制，箱体自由关节不参与球心计算。
+  collviz::CollisionSpheresViz spheres;
+  std::array<int, kAxes> joint_addresses;
+  for (int i = 0; i < kAxes; ++i) {
+    const int joint = mj_name2id(model, mjOBJ_JOINT, kJointNames[i]);
+    joint_addresses[i] = model->jnt_qposadr[joint];
+  }
+  spheres.init(station.collision().arm(), model, joint_addresses.data(), kAxes, "world");
+  spheres.setVisible(show_spheres);
+  const int tool_body = mj_name2id(model, mjOBJ_BODY, "p10_link6");
   // 按摆放实例累计三角形。同一吸嘴网格在磁盘上只存一份，
   // 多次摆放仍会增加绘制负荷，这个数用于比较两种精度的场景规模。
   long long triangles = 0;
@@ -533,6 +743,53 @@ int main(int argc, char** argv) try {
       triangles += model->mesh_facenum[model->geom_dataid[g]];
   }
   std::printf("%lld mesh triangles across placed instances\n", triangles);
+  if (check_collision) {
+    // 独立运行控制链回归，允许用户改变托盘/输送机布局后继续验证碰撞逻辑。
+    const auto snapshot = station.collision().Snapshot();
+    mjvScene overlay;
+    mjv_defaultScene(&overlay);
+    mjv_makeScene(model, &overlay, 8192);
+    mjvCamera test_camera;
+    mjv_defaultFreeCamera(model, &test_camera);
+    mjvOption test_options;
+    mjv_defaultOption(&test_options);
+    mjv_updateScene(model, data, &test_options, nullptr, &test_camera, mjCAT_ALL, &overlay);
+    const int cad_count = overlay.ngeom;
+    DrawSdfSlice(overlay, *snapshot.field, 0);
+    const int first_sphere = overlay.ngeom;
+    const int slice_count = first_sphere - cad_count;
+    spheres.setVisible(false);
+    const bool hidden = DrawStationSpheres(*model, *data, tool_body, *snapshot.arm, spheres, overlay) == 0;
+    spheres.toggle();
+    const int drawn = DrawStationSpheres(*model, *data, tool_body, *snapshot.arm, spheres, overlay);
+    std::vector<gtsam::Point3> expected;
+    snapshot.arm->sphereCenters(station.ReadPosition(), expected);
+    bool spheres_ok = hidden && drawn == static_cast<int>(expected.size());
+    int faded = 0;
+    for (int i = 0; i < cad_count; ++i) {
+      const auto& g = overlay.geoms[i];
+      if (g.objtype != mjOBJ_GEOM || model->geom_bodyid[g.objid] != tool_body) continue;
+      spheres_ok = spheres_ok && g.rgba[3] <= 0.05f && g.transparent;
+      ++faded;
+    }
+    spheres_ok = spheres_ok && faded > 0;
+    for (int i = 0; spheres_ok && i < drawn; ++i) {
+      const auto& g = overlay.geoms[first_sphere + i];
+      spheres_ok = g.type == mjGEOM_SPHERE &&
+          (Eigen::Map<const Eigen::Vector3f>(g.pos).cast<double>() - expected[i]).norm() < 1e-6 &&
+          std::abs(g.size[0] - snapshot.arm->sphere_radius(i)) < 1e-6;
+      if (snapshot.arm->sphere_link_id(i) == kAxes - 1 && snapshot.arm->sphere_radius(i) > 0)
+        spheres_ok = spheres_ok && g.rgba[3] == 1.0f && !g.transparent;
+    }
+    std::printf("Collision spheres: %zu, SDF: %d x %d x %d, slice markers: %d\n",
+                snapshot.arm->nr_body_spheres(),snapshot.field->nx(),snapshot.field->ny(),
+                snapshot.field->nz(),slice_count);
+    mjv_freeScene(&overlay);
+    const bool ok = spheres_ok && CheckSphereFit(snapshot, *data, expected) &&
+                    CheckArmJog(station) && CheckFlangeDrag(station);
+    std::puts(ok ? "PASS" : "FAIL");
+    return ok ? 0 : 1;
+  }
   if (check) {
     // CAD 抽检使用初始装配位姿。逐轴与拖拽检查随后各自修改仿真状态。
     const bool ok = CheckBoxes(station, layout.empty() ? MUJOCO_TEST_MODEL_DIR "/p10_boxes.csv" : layout) &&
@@ -570,7 +827,7 @@ int main(int argc, char** argv) try {
   }
   const auto& arm = station.controls().controller(p10::kArmDevice).hardware();
   ArmJog jog(station);
-  p10::FlangeDrag drag(station);
+  p10::FlangeDrag drag(station);  //实例化 drag 
   viewer.setLeftDragHandlers(
       [&](double x, double y) {
         const auto p = FramebufferPointer(viewer.window(), x, y);
@@ -584,6 +841,10 @@ int main(int argc, char** argv) try {
   int selected = 0;
   double last_time = glfwGetTime();
   double cargo_elapsed = 0.0;
+  double slice_height = 0.3;
+  bool s_down = false, b_down = false, page_down = false;
+  std::string blocked;
+  std::optional<p10::RejectedSphere> blocked_sphere;
   while (!viewer.shouldClose() && glfwGetKey(viewer.window(), GLFW_KEY_ESCAPE) != GLFW_PRESS) {
     GLFWwindow* window = viewer.window();
     const double now = glfwGetTime();
@@ -595,38 +856,84 @@ int main(int argc, char** argv) try {
       if (glfwGetKey(window, GLFW_KEY_1 + j) == GLFW_PRESS) selected = j;
     const int direction = (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) -
                           (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS);
-    if (glfwGetKey(window, GLFW_KEY_HOME) == GLFW_PRESS) {
+    const bool s = glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS;
+    if (s && !s_down) show_sdf = !show_sdf;
+    s_down = s;
+    const bool b = glfwGetKey(window, GLFW_KEY_B) == GLFW_PRESS;
+    if (b && !b_down) spheres.toggle();
+    b_down = b;
+    try {
+      if (glfwGetKey(window, GLFW_KEY_HOME) == GLFW_PRESS) {
+        drag.Cancel();
+        jog.Reset();
+        station.Reset();
+        cargo_elapsed = 0.0;
+        blocked.clear();
+      } else {
+        if (direction) drag.Cancel();
+        const bool jogged = jog.Tick(selected, direction, dt);
+        const bool was_busy = drag.busy();
+        if (!jog.active()) drag.Tick(jogged ? 0.0 : dt);
+        if (jogged || drag.busy()) blocked.clear();
+        if (blocked.empty() && !jogged && !was_busy && !drag.busy() && CargoNeedsSteps(model, data)) {
+          cargo_elapsed += dt;
+          while (cargo_elapsed >= model->opt.timestep) {
+            station.controls().Step();
+            cargo_elapsed -= model->opt.timestep;
+          }
+          mj_forward(model, data);
+        } else {
+          cargo_elapsed = 0.0;
+        }
+      }
+    } catch (const p10::CollisionError& e) {
+      // 候选物理步已回滚。取消拖拽与点动，保留画面供检查或反向点动。
       drag.Cancel();
       jog.Reset();
-      station.Reset();
-      cargo_elapsed = 0.0;
-    } else {
-      if (direction) drag.Cancel();
-      const bool jogged = jog.Tick(selected, direction, dt);
-      const bool was_busy = drag.busy();
-      if (!jog.active()) drag.Tick(jogged ? 0.0 : dt);
-      if (!jogged && !was_busy && !drag.busy() && CargoNeedsSteps(model, data)) {
-        cargo_elapsed += dt;
-        while (cargo_elapsed >= model->opt.timestep) {
-          station.controls().Step();
-          cargo_elapsed -= model->opt.timestep;
-        }
-        mj_forward(model, data);
-      } else {
-        cargo_elapsed = 0.0;
-      }
+      blocked = e.what();
+      blocked_sphere = e.sphere;
     }
     viewer.updateScene(model, data);
+    const auto& rejected = blocked.empty() ? drag.rejectedSphere() : blocked_sphere;
+    if (spheres.visible()) {
+      DrawStationSpheres(*model, *data, tool_body, station.collision().arm(), spheres, viewer.scene());
+      if (rejected) DrawRejectedSphere(viewer.scene(), *rejected);
+    }
+    // 规划的候选/执行路径，不依赖 B 键的球体可视化开关，拖拽就直接看得到。
+    // 青色＝失败时的候选路径，绿色＝正在执行的成功路径。
+    if (blocked.empty() && drag.failedPath()) {
+      const float kFailColor[4] = {.15f, .85f, .95f, .55f};
+      DrawPath(viewer.scene(), *drag.failedPath(), kFailColor);
+    }
+    if (blocked.empty() && drag.plannedPath()) {
+      const float kPlanColor[4] = {.25f, .95f, .35f, .55f};
+      DrawPath(viewer.scene(), *drag.plannedPath(), kPlanColor);
+    }
+    std::string slice_info;
+    if (show_sdf) {
+      const auto f = station.collision().Snapshot().field;
+      int z = std::clamp(static_cast<int>(std::round((slice_height - f->origin().z()) /
+                                                     f->cellSize())), 0, f->nz()-1);
+      const int page = (glfwGetKey(window, GLFW_KEY_PAGE_UP) == GLFW_PRESS) -
+                       (glfwGetKey(window, GLFW_KEY_PAGE_DOWN) == GLFW_PRESS);
+      if (page && !page_down) z = std::clamp(z + page, 0, f->nz()-1);
+      page_down = page != 0;
+      slice_height = f->cellCenter(0,0,z).z();
+      DrawSdfSlice(viewer.scene(), *f, z);
+      slice_info = "\nSDF slice z=" + std::to_string(slice_height) + " m | PgUp/PgDn";
+    }
     const mjrRect viewport = viewer.render();
     drag.Draw(viewer.scene(), viewport);
-    char hud[256];
+    char hud[640];
     std::snprintf(hud, sizeof(hud),
         "%s  %+.1f deg   |   %s\nLeft-drag yellow + or suction tool   |   Green + target\n"
-        "1-6: select   |   Left/Right: jog   |   Home: reset",
-        arm.joints()[selected].c_str(), arm.state().position[selected] / kDeg, drag.status().c_str());
+        "1-6: select | Left/Right: jog | Home: reset | S: SDF | B: spheres %s%s%s",
+        arm.joints()[selected].c_str(), arm.state().position[selected] / kDeg,
+        blocked.empty() ? drag.status().c_str() : blocked.c_str(), spheres.visible() ? "ON" : "OFF",
+        spheres.visible() && rejected ? "\nMagenta: rejected candidate sphere" : "", slice_info.c_str());
     viewer.overlay(viewport, hud);
     glfwSwapBuffers(window);
-    if (jog.active() || drag.busy() || CargoNeedsSteps(model, data)) {
+    if (jog.active() || drag.busy() || (blocked.empty() && CargoNeedsSteps(model, data))) {
       glfwPollEvents();
     } else if (!viewer.shouldClose()) {
       // 空闲时阻塞等待键盘、鼠标或窗口事件。唤醒后重设计时基准，

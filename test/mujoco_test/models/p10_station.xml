@@ -1,0 +1,691 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="P1.0 depalletizing station">
+  <!-- P1.0半固定拆码垛.IGS（SolidWorks，毫米）。网格采用零件局部坐标，
+       关节零位对应原装配姿态（米）。省略 11 个视域和安全范围辅助实例。
+       interactive/ 存放显示用的轻量网格，其上一级目录保留同名全精度网格。 -->
+  <compiler meshdir="meshes/p10_station" />
+  <statistic center="0 0.15 1.25" extent="3.15" />
+  <!-- 每个 hardware.<名称> 元组注册一个可动设备。元素顺序定义控制向量的轴序。 -->
+  <custom>
+    <tuple name="hardware.p10_arm">
+      <element objtype="actuator" objname="J1_motor" />
+      <element objtype="actuator" objname="J2_motor" />
+      <element objtype="actuator" objname="J3_motor" />
+      <element objtype="actuator" objname="J4_motor" />
+      <element objtype="actuator" objname="J5_motor" />
+      <element objtype="actuator" objname="J6_motor" />
+    </tuple>
+  </custom>
+  <default>
+    <!-- 装配观察和自由空间关节控制共用此模型，显示网格默认关闭接触配对。 -->
+    <geom contype="0" conaffinity="0" />
+    <!-- 箱体互相接触，地面和托盘接收箱体接触。未给质量时按体积估算。 -->
+    <default class="p10_cargo">
+      <geom contype="1" conaffinity="1" density="100" friction=".7 .005 .0001" />
+    </default>
+  </default>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1=".29 .37 .47" rgb2=".78 .82 .85" width="256" height="1536" />
+    <!-- 按世界尺度平铺棋盘格，为拖拽末端时观察距离和深度提供参照。 -->
+    <texture name="floor_checker" type="2d" builtin="checker" width="256" height="256"
+             rgb1=".18 .24 .30" rgb2=".25 .32 .39" mark="edge" markrgb=".32 .39 .46" />
+    <material name="floor_mat" texture="floor_checker" texuniform="true" texrepeat="1 1"
+              specular=".14" shininess=".20" reflectance="0" />
+    <material name="arm" rgba=".16 .53 .72 1" />
+    <material name="suction" rgba=".85 .43 .16 1" />
+    <material name="equipment" rgba=".65 .69 .72 1" />
+    <material name="pallet" rgba=".59 .45 .31 1" />
+    <material name="cardboard" rgba=".68 .43 .22 1" />
+    <material name="cardboard_light" rgba=".78 .57 .35 1" />
+    <material name="glass" rgba=".54 .74 .80 .19" />
+    <!-- 每种零件定义一次 mesh，由各安装位置的 geom 引用。
+         scale 将 CAD 顶点从毫米换算为米。maxhullvert 限制凸包顶点数，
+         屏幕上绘制的三角形仍来自所选精度的网格文件。 -->
+    <mesh name="part_001" file="part_001.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_002" file="part_002.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_003" file="part_003.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_004" file="part_004.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_005" file="part_005.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_006" file="part_006.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_007" file="part_007.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_008" file="part_008.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_009" file="part_009.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_010" file="part_010.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_011" file="part_011.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_012" file="part_012.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_013" file="part_013.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_014" file="part_014.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_015" file="part_015.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_016" file="part_016.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_017" file="part_017.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_018" file="part_018.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_019" file="part_019.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_020" file="part_020.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_021" file="part_021.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_022" file="interactive/part_022.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_023" file="interactive/part_023.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_024" file="part_024.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_025" file="part_025.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_026" file="interactive/part_026.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_027" file="part_027.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_028" file="interactive/part_028.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_029" file="part_029.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_030" file="part_030.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_031" file="part_031.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_032" file="part_032.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_033" file="part_033.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_034" file="part_034.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_035" file="part_035.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_036" file="part_036.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_037" file="part_037.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_038" file="part_038.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_039" file="part_039.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_040" file="part_040.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_041" file="part_041.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_042" file="interactive/part_042.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_043" file="part_043.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_044" file="part_044.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_045" file="interactive/part_045.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_046" file="interactive/part_046.msh" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_047" file="part_047.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_048" file="part_048.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_049" file="part_049.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_050" file="part_050.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_051" file="interactive/part_051.msh" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_052" file="part_052.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_053" file="part_053.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_054" file="part_054.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_055" file="part_055.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_056" file="part_056.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_057" file="interactive/part_057.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_058" file="interactive/part_058.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_059" file="interactive/part_059.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_060" file="part_060.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_061" file="part_061.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_062" file="part_062.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_063" file="part_063.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_064" file="part_064.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_065" file="part_065.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_066" file="part_066.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_067" file="part_067.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_068" file="part_068.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_069" file="part_069.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_070" file="part_070.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_071" file="part_071.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_072" file="part_072.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_073" file="part_073.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_074" file="part_074.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_075" file="part_075.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_076" file="part_076.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_077" file="part_077.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_078" file="part_078.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_079" file="part_079.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_080" file="part_080.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_081" file="part_081.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_082" file="part_082.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_083" file="part_083.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_084" file="part_084.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_085" file="part_085.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_086" file="part_086.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_087" file="interactive/part_087.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_088" file="part_088.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_089" file="part_089.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_090" file="part_090.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_091" file="part_091.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_092" file="part_092.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_093" file="part_093.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_094" file="part_094.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_095" file="part_095.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_096" file="part_096.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_097" file="part_097.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_098" file="part_098.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_099" file="part_099.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_100" file="part_100.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_101" file="part_101.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_102" file="part_102.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_103" file="part_103.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_104" file="interactive/part_104.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_105" file="part_105.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_106" file="part_106.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_107" file="interactive/part_107.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_108" file="part_108.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_109" file="part_109.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_110" file="part_110.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_111" file="part_111.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_112" file="part_112.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_113" file="part_113.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_114" file="part_114.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_115" file="part_115.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_116" file="part_116.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_117" file="part_117.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_118" file="part_118.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_119" file="part_119.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_120" file="part_120.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_121" file="interactive/part_121.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_122" file="part_122.msh" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_123" file="part_123.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_124" file="part_124.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_125" file="part_125.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_126" file="part_126.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_127" file="part_127.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_128" file="part_128.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_129" file="part_129.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_130" file="part_130.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_131" file="part_131.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_132" file="part_132.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_133" file="part_133.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+    <mesh name="part_134" file="part_134.stl" scale=".001 .001 .001" inertia="shell" maxhullvert="32" />
+  </asset>
+  <worldbody>
+    <light pos="1 -3 7" dir="0 .35 -1" directional="true" />
+    <geom name="ground" type="plane" pos="0 0 -.4211" size="0 0 .05" material="floor_mat" conaffinity="1" />
+    <geom type="mesh" name="SND013037-023 升降立柱 [1]" mesh="part_001" material="equipment" pos="-0.560284305 -0.0184461731 0.344978716" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="CABLE [3]" mesh="part_003" material="equipment" pos="-0.829584305 0.0215384358 0.986479675" xyaxes="0 1 2.39874876e-05 0 2.39874876e-05 -1" />
+    <geom type="mesh" name="TRANSPORT_EQUIP_part3 [4]" mesh="part_004" material="equipment" pos="-0.560284305 -0.0184585413 0.859978716" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="J1_v02 [9]" mesh="part_009" material="arm" pos="-0.560284305 -0.0184584097 0.854978716" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="SGMXA-15AUA6CC2 [13]" mesh="part_013" material="equipment" pos="-0.515784305 0.0265514036 0.445979796" xyaxes="0 -1 -2.39934421e-05 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="SND013037-025 升降机侧盖板 [14]" mesh="part_014" material="equipment" pos="-0.272284305 -0.0194479486 0.418978692" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="电滚筒靠边机组装-修改 [242]" mesh="part_046" material="equipment" pos="5.924631587 1.22382727 0.295200662" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="托盘低 [243]" mesh="part_047" material="pallet" conaffinity="1" pos="-0.765368413 0.981569422 -0.30499729" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="托盘 [244]" mesh="part_048" material="pallet" conaffinity="1" pos="-5.765368413 -1.01843058 -0.305045277" xyaxes="-1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="电滚筒靠边机组装-修改 [245]" mesh="part_046" material="equipment" pos="8.15577277 0.833719682 0.179172895" xyaxes="-1 0 0 0 -4.79868842e-05 0.999999999" />
+    <geom type="mesh" name="托盘 [246]" mesh="part_048" material="pallet" conaffinity="1" pos="-7.96799198 -0.0444120265 -0.305021907" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="Livox Mid-360 [247]" mesh="part_049" material="equipment" pos="-0.360284305 -0.0184548707 0.707478716" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="相机立杆-XYZ [248]" mesh="part_050" material="equipment" pos="-1.3902843 -0.0234803637 1.7699786" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="3D相机435Le [249]" mesh="part_051" material="equipment" pos="-0.772705701 -0.868930287 2.84565982" xyaxes="0 1 2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="3D相机435Le [250]" mesh="part_051" material="equipment" pos="-0.772805701 0.82191794 2.84570039" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="D302-W1^D302-W [251]" mesh="part_052" material="equipment" pos="-0.828605701 0.792429427 2.83009817" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="D302-W1^D302-W [254]" mesh="part_052" material="equipment" pos="-0.752605701 -0.839441025 2.83005902" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="外挂支架 [257]" mesh="part_053" material="equipment" pos="-1.5602843 -0.0184519315 0.584978716" xyaxes="-1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="斜撑 [258]" mesh="part_054" material="equipment" pos="-1.08027469 0.361547816 0.595487834" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="斜撑 [259]" mesh="part_054" material="equipment" pos="-1.08027469 -0.408452183 0.595469359" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="模锟斤拷1^1766125121598 [260]" mesh="part_055" material="equipment" pos="-1.5952843 -0.370520951 1.14265166" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="模锟斤拷2^1766125121598 [261]" mesh="part_056" material="equipment" pos="-1.5952843 -0.370558741 2.71765166" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="模锟斤拷1^1766125121598 [262]" mesh="part_055" material="equipment" pos="-1.1952843 0.323590327 1.14266831" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="模锟斤拷2^1766125121598 [263]" mesh="part_056" material="equipment" pos="-1.1952843 0.323552537 2.71766831" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="Copy (1) of _X2_524D76D6_X0_-V5-1 [264]" mesh="part_057" material="equipment" pos="-1.3902843 0.407948097 2.87546698" xyaxes="-1 0 0 0 0.000673788689 0.999999773" />
+    <geom type="mesh" name="Copy (1) of M12-F1-S8X-1_1 [265]" mesh="part_058" material="equipment" pos="-1.37748431 0.407989905 2.94050896" xyaxes="0 -0.000673790567 -0.999999773 -0.707106766 0.707106636 -0.000476445094" />
+    <geom type="mesh" name="Copy (1) of M12-F8-P17_1 [266]" mesh="part_059" material="equipment" pos="-1.40308431 0.408004084 2.95556697" xyaxes="0 -0.000673788689 -0.999999773 -1 0 0" />
+    <geom type="mesh" name="Copy (1) of _X2_524D76D6_X0_-V5-1 [268]" mesh="part_057" material="equipment" pos="-1.3902843 -0.454961873 2.87544628" xyaxes="1 0 0 0 -0.000721775562 0.99999974" />
+    <geom type="mesh" name="Copy (1) of M12-F1-S8X-1_1 [269]" mesh="part_058" material="equipment" pos="-1.4030843 -0.455006802 2.94048825" xyaxes="0 0.000721777439 -0.99999974 0.707106766 -0.707106612 -0.000510376938" />
+    <geom type="mesh" name="Copy (1) of M12-F8-P17_1 [270]" mesh="part_059" material="equipment" pos="-1.3774843 -0.455021704 2.95554626" xyaxes="0 0.000721775562 -0.99999974 1 0 0" />
+    <geom type="mesh" name="HA01-HG-B_HD__轨道型材__64d3d9666d398b24 [272]" mesh="part_060" material="equipment" pos="-1.3902843 -0.383480364 1.76996996" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [273]" mesh="part_061" material="equipment" pos="-1.3902843 -0.380955171 0.719970019" xyaxes="-0.837169104 1.31230722e-05 -0.546944138 0.546944139 2.00865686e-05 -0.837169104" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [274]" mesh="part_062" material="equipment" pos="-1.3902843 -0.387955171 0.719969851" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [275]" mesh="part_062" material="equipment" pos="-1.3902843 -0.387963568 1.06996985" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [276]" mesh="part_062" material="equipment" pos="-1.3902843 -0.387971966 1.41996985" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [277]" mesh="part_062" material="equipment" pos="-1.3902843 -0.387980364 1.76996985" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [278]" mesh="part_062" material="equipment" pos="-1.3902843 -0.387988761 2.11996985" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [279]" mesh="part_061" material="equipment" pos="-1.3902843 -0.380963568 1.06997002" xyaxes="-0.837169104 1.31230722e-05 -0.546944138 0.546944139 2.00865686e-05 -0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [280]" mesh="part_061" material="equipment" pos="-1.3902843 -0.380971966 1.41997002" xyaxes="-0.837169104 1.31230722e-05 -0.546944138 0.546944139 2.00865686e-05 -0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [281]" mesh="part_061" material="equipment" pos="-1.3902843 -0.380980364 1.76997002" xyaxes="-0.837169104 1.31230722e-05 -0.546944138 0.546944139 2.00865686e-05 -0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [282]" mesh="part_061" material="equipment" pos="-1.3902843 -0.380988761 2.11997002" xyaxes="-0.837169104 1.31230722e-05 -0.546944138 0.546944139 2.00865686e-05 -0.837169104" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [283]" mesh="part_062" material="equipment" pos="-1.3902843 -0.387997159 2.46996985" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [284]" mesh="part_062" material="equipment" pos="-1.3902843 -0.388005557 2.81996985" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [285]" mesh="part_061" material="equipment" pos="-1.3902843 -0.380997159 2.46997002" xyaxes="-0.837169104 1.31230722e-05 -0.546944138 0.546944139 2.00865686e-05 -0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [286]" mesh="part_061" material="equipment" pos="-1.3902843 -0.381005557 2.81997002" xyaxes="-0.837169104 1.31230722e-05 -0.546944138 0.546944139 2.00865686e-05 -0.837169104" />
+    <geom type="mesh" name="HA01-T-1530A_W__门框横梁__11643b70822ee818 [287]" mesh="part_063" material="equipment" pos="-1.3792843 0.315032413 1.23748672" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA01-T-1530A_W__门框横梁__11643b70822ee818 [288]" mesh="part_063" material="equipment" pos="-1.3792843 -0.359967587 1.23747052" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA01-T-1530A_H1__门框竖梁H1__ee0158b6b5a841e2 [289]" mesh="part_064" material="equipment" pos="-1.3792843 -0.0224548107 0.70497862" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+    <geom type="mesh" name="HA01-T-1530A_H5__门框竖梁H5__6cf5f6f04ab41d05 [290]" mesh="part_065" material="equipment" pos="-1.3792843 -0.0224803637 1.76997862" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+    <geom type="mesh" name="HA50-HK-1530A [291]" mesh="part_066" material="equipment" pos="-1.3792843 0.315045189 0.704986718" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA50-HK-1530A [292]" mesh="part_066" material="equipment" pos="-1.3792843 0.315019636 1.76998672" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA50-HK-1530B [293]" mesh="part_067" material="equipment" pos="-1.3792843 -0.359954811 0.704970523" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA50-HK-1530B [294]" mesh="part_067" material="equipment" pos="-1.3792843 -0.359980364 1.76997052" xyaxes="0 2.39934421e-05 -1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="门板__门板__0a460e3055678588 [295]" mesh="part_068" material="equipment" pos="-1.3792843 -0.0224675872 1.23747862" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [296]" mesh="part_069" material="equipment" pos="-1.3792843 0.315044949 0.714986718" xyaxes="0.99940355 -0.0345332211 -8.28570842e-07 0.0345332211 0.99940355 2.39791312e-05" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [297]" mesh="part_069" material="equipment" pos="-1.3792843 0.305045189 0.704986478" xyaxes="0.546944139 2.00865686e-05 -0.837169104 0.837169104 -1.31230722e-05 0.546944138" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [298]" mesh="part_069" material="equipment" pos="-1.3792843 0.315019876 1.75998672" xyaxes="0.546944139 0.837169104 2.00865684e-05 0.837169104 -0.546944138 -1.31230725e-05" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [299]" mesh="part_069" material="equipment" pos="-1.3792843 0.305019636 1.76998648" xyaxes="0.546944139 2.00865686e-05 -0.837169104 0.837169104 -1.31230722e-05 0.546944138" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [300]" mesh="part_069" material="equipment" pos="-1.3792843 -0.349954811 0.704970763" xyaxes="-0.546944139 2.00865682e-05 -0.837169104 -0.837169104 -1.31230728e-05 0.546944138" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [301]" mesh="part_069" material="equipment" pos="-1.3792843 -0.359955051 0.714970523" xyaxes="0 1 2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [302]" mesh="part_069" material="equipment" pos="-1.3792843 -0.349980364 1.76997076" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [303]" mesh="part_069" material="equipment" pos="-1.3792843 -0.359980124 1.75997052" xyaxes="0 1 2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA52-LS-P-L90 [304]" mesh="part_070" material="equipment" pos="-1.3867843 -0.0224548107 0.70497862" xyaxes="0 1 2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [305]" mesh="part_069" material="equipment" pos="-1.3922843 0.0225451893 0.7049797" xyaxes="0 -0.306172608 -0.951976015 0 0.951976015 -0.306172608" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [306]" mesh="part_069" material="equipment" pos="-1.3922843 -0.0674548107 0.704977541" xyaxes="0 -0.306172608 -0.951976015 0 0.951976015 -0.306172608" />
+    <geom type="mesh" name="HA01-T-1530A_W__门框横梁__11643b70822ee818 [307]" mesh="part_063" material="equipment" pos="-1.3952843 0.31500686 2.30248672" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA01-T-1530A_W__门框横梁__11643b70822ee818 [308]" mesh="part_063" material="equipment" pos="-1.3952843 -0.35999314 2.30247052" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA01-T-1530A_H2__门框竖梁H2__c15c9d7e3a4c089a [309]" mesh="part_071" material="equipment" pos="-1.3952843 -0.0224803637 1.76997862" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+    <geom type="mesh" name="HA01-T-1530A_H1__门框竖梁H1__ee0158b6b5a841e2 [310]" mesh="part_064" material="equipment" pos="-1.3952843 -0.0225059168 2.83497862" xyaxes="0 2.39934421e-05 -1 1 0 0" />
+    <geom type="mesh" name="HA50-HK-1530A [311]" mesh="part_066" material="equipment" pos="-1.3952843 0.315019636 1.76998672" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA50-HK-1530A [312]" mesh="part_066" material="equipment" pos="-1.3952843 0.314994083 2.83498672" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA50-HK-1530B [313]" mesh="part_067" material="equipment" pos="-1.3952843 -0.359980364 1.76997052" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA50-HK-1530B [314]" mesh="part_067" material="equipment" pos="-1.3952843 -0.360005917 2.83497052" xyaxes="0 2.39934421e-05 -1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="门板__门板__0a460e3055678588 [315]" mesh="part_068" material="equipment" pos="-1.3952843 -0.0224931403 2.30247862" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [316]" mesh="part_069" material="equipment" pos="-1.3952843 0.315019396 1.77998672" xyaxes="0.99940355 -0.0345332211 -8.28570842e-07 0.0345332211 0.99940355 2.39791312e-05" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [317]" mesh="part_069" material="equipment" pos="-1.3952843 0.305019636 1.76998648" xyaxes="0.546944139 2.00865686e-05 -0.837169104 0.837169104 -1.31230722e-05 0.546944138" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [318]" mesh="part_069" material="equipment" pos="-1.3952843 0.314994323 2.82498672" xyaxes="0.546944139 0.837169104 2.00865684e-05 0.837169104 -0.546944138 -1.31230725e-05" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [319]" mesh="part_069" material="equipment" pos="-1.3952843 0.304994083 2.83498648" xyaxes="0.546944139 2.00865686e-05 -0.837169104 0.837169104 -1.31230722e-05 0.546944138" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [320]" mesh="part_069" material="equipment" pos="-1.3952843 -0.349980364 1.76997076" xyaxes="-0.546944139 2.00865682e-05 -0.837169104 -0.837169104 -1.31230728e-05 0.546944138" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [321]" mesh="part_069" material="equipment" pos="-1.3952843 -0.359980604 1.77997052" xyaxes="0 1 2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [322]" mesh="part_069" material="equipment" pos="-1.3952843 -0.350005917 2.83497076" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [323]" mesh="part_069" material="equipment" pos="-1.3952843 -0.360005677 2.82497052" xyaxes="0 1 2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA52-LS-P-L90 [324]" mesh="part_070" material="equipment" pos="-1.4027843 -0.0225059168 2.83497862" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [325]" mesh="part_069" material="equipment" pos="-1.4082843 -0.0675059167 2.83497754" xyaxes="0 0.306172608 0.951976015 0 -0.951976015 0.306172608" />
+    <geom type="mesh" name="HA41-NYS-M6-L20 [326]" mesh="part_069" material="equipment" pos="-1.4082843 0.0224940832 2.8349797" xyaxes="0 0.306172608 0.951976015 0 -0.951976015 0.306172608" />
+    <geom type="mesh" name="HA24-TK-H24 [327]" mesh="part_072" material="equipment" pos="-1.3897843 -0.142480364 1.76997574" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-PYS-M4-L10 [328]" mesh="part_073" material="equipment" pos="-1.3877843 -0.159480364 1.76997533" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-PYS-M4-L10 [329]" mesh="part_073" material="equipment" pos="-1.3877843 -0.125480364 1.76997615" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA01-HG-B_HD__轨道型材__64d3d9666d398b24 [330]" mesh="part_060" material="equipment" pos="-1.3902843 0.336519636 1.76998723" xyaxes="1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [331]" mesh="part_061" material="equipment" pos="-1.3902843 0.333994443 2.81998717" xyaxes="-0.837169104 -1.31230728e-05 0.546944138 0.546944139 -2.00865682e-05 0.837169104" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [332]" mesh="part_062" material="equipment" pos="-1.3902843 0.340994443 2.81998734" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [333]" mesh="part_062" material="equipment" pos="-1.3902843 0.341002841 2.46998734" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [334]" mesh="part_062" material="equipment" pos="-1.3902843 0.341011238 2.11998734" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [335]" mesh="part_062" material="equipment" pos="-1.3902843 0.341019636 1.76998734" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [336]" mesh="part_062" material="equipment" pos="-1.3902843 0.341028034 1.41998734" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [337]" mesh="part_061" material="equipment" pos="-1.3902843 0.334002841 2.46998717" xyaxes="-0.837169104 -1.31230728e-05 0.546944138 0.546944139 -2.00865682e-05 0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [338]" mesh="part_061" material="equipment" pos="-1.3902843 0.334011238 2.11998717" xyaxes="-0.837169104 -1.31230728e-05 0.546944138 0.546944139 -2.00865682e-05 0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [339]" mesh="part_061" material="equipment" pos="-1.3902843 0.334019636 1.76998717" xyaxes="-0.837169104 -1.31230728e-05 0.546944138 0.546944139 -2.00865682e-05 0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [340]" mesh="part_061" material="equipment" pos="-1.3902843 0.334028034 1.41998717" xyaxes="-0.837169104 -1.31230728e-05 0.546944138 0.546944139 -2.00865682e-05 0.837169104" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [341]" mesh="part_062" material="equipment" pos="-1.3902843 0.341036432 1.06998734" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA31-TS-G408-M5__轨道螺母__4b41187c76a3bad6 [342]" mesh="part_062" material="equipment" pos="-1.3902843 0.341044829 0.719987342" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [343]" mesh="part_061" material="equipment" pos="-1.3902843 0.334036432 1.06998717" xyaxes="-0.837169104 -1.31230728e-05 0.546944138 0.546944139 -2.00865682e-05 0.837169104" />
+    <geom type="mesh" name="HA41-PYS-M5-L8 [344]" mesh="part_061" material="equipment" pos="-1.3902843 0.334044829 0.719987174" xyaxes="-0.837169104 -1.31230728e-05 0.546944138 0.546944139 -2.00865682e-05 0.837169104" />
+    <geom type="mesh" name="HA03-T-1530A_L_L2158_V129A5C3A6C [345]" mesh="part_074" material="equipment" pos="-1.4027843 0.320519636 1.76998685" xyaxes="0 1 2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA03-T-1530A_R_R2158_VACE8DDF14A [346]" mesh="part_075" material="equipment" pos="-1.4027843 -0.367480364 1.76997034" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="HA03-T-1530A_B_B718_VAF00CC77B0 [347]" mesh="part_076" material="equipment" pos="-1.4027843 -0.0234548347 0.705978596" xyaxes="0 2.39934421e-05 -1 1 0 0" />
+    <geom type="mesh" name="HA03-T-1530A_T_T718_V8764741ADA [348]" mesh="part_077" material="equipment" pos="-1.4027843 -0.0235058928 2.8339786" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+    <geom type="mesh" name="有机玻璃1_658x2098_V90D2A03E0B [349]" mesh="part_078" material="glass" pos="-1.4045343 -0.0234803637 1.7699786" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA21-KS-C [350]" mesh="part_079" material="equipment" pos="-1.4070343 -0.309980364 1.76997172" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA62-QT-3_L_2113_VA35EC62B09 [351]" mesh="part_080" material="equipment" pos="-1.4020343 0.313019636 1.76998667" xyaxes="1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA62-QT-3_W_673_V2EDFF3CED9 [352]" mesh="part_081" material="equipment" pos="-1.4020343 -0.0234550147 0.713478596" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA62-QT-3_L_2113_VA35EC62B09 [353]" mesh="part_080" material="equipment" pos="-1.4020343 -0.359980364 1.76997052" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA62-QT-3_W_673_V2EDFF3CED9 [354]" mesh="part_081" material="equipment" pos="-1.4020343 -0.0235057128 2.8264786" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA01-CL-G306-W10 [355]" mesh="part_082" material="equipment" pos="-1.4027843 0.333193802 2.84668715" xyaxes="0 2.39934421e-05 -1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [356]" mesh="part_083" material="equipment" pos="-1.4027843 0.298193754 2.84868631" xyaxes="1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [357]" mesh="part_083" material="equipment" pos="-1.4027843 0.318193754 2.84868679" xyaxes="1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [358]" mesh="part_083" material="equipment" pos="-1.4027843 0.335194162 2.8316872" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [359]" mesh="part_083" material="equipment" pos="-1.4027843 0.335194642 2.8116872" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA01-CL-G306-W10 [360]" mesh="part_082" material="equipment" pos="-1.4027843 0.33324547 0.693287155" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [361]" mesh="part_083" material="equipment" pos="-1.4027843 0.33524463 0.728287203" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [362]" mesh="part_083" material="equipment" pos="-1.4027843 0.33524511 0.708287203" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [363]" mesh="part_083" material="equipment" pos="-1.4027843 0.318245518 0.691286795" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [364]" mesh="part_083" material="equipment" pos="-1.4027843 0.298245518 0.691286315" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA01-CL-G306-W10 [365]" mesh="part_082" material="equipment" pos="-1.4027843 -0.38015453 0.693270038" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [366]" mesh="part_083" material="equipment" pos="-1.4027843 -0.345154482 0.691270878" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [367]" mesh="part_083" material="equipment" pos="-1.4027843 -0.365154482 0.691270398" xyaxes="1 0 0 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [368]" mesh="part_083" material="equipment" pos="-1.4027843 -0.38215489 0.70826999" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [369]" mesh="part_083" material="equipment" pos="-1.4027843 -0.38215537 0.72826999" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA01-CL-G306-W10 [370]" mesh="part_082" material="equipment" pos="-1.4027843 -0.380206197 2.84667004" xyaxes="0 1 2.39934421e-05 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [371]" mesh="part_083" material="equipment" pos="-1.4027843 -0.382205358 2.81166999" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [372]" mesh="part_083" material="equipment" pos="-1.4027843 -0.382205837 2.83166999" xyaxes="1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [373]" mesh="part_083" material="equipment" pos="-1.4027843 -0.365206245 2.8486704" xyaxes="1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA41-JDSA-M6-L8 [374]" mesh="part_083" material="equipment" pos="-1.4027843 -0.345206245 2.84867088" xyaxes="1 0 0 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA41-NYS-M8-L40 [375]" mesh="part_084" material="equipment" pos="-1.4027843 -0.371305893 2.83397025" xyaxes="0 2.39934421e-05 -1 -1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M8-L40 [376]" mesh="part_084" material="equipment" pos="-1.4027843 0.324294107 2.83398694" xyaxes="0 2.39934421e-05 -1 1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M8-L40 [377]" mesh="part_084" material="equipment" pos="-1.4027843 -0.371254835 0.705970251" xyaxes="0 2.39934421e-05 -1 -1 0 0" />
+    <geom type="mesh" name="HA41-NYS-M8-L40 [378]" mesh="part_084" material="equipment" pos="-1.4027843 0.324345165 0.705986941" xyaxes="0 2.39934421e-05 -1 1 0 0" />
+    <geom type="mesh" name="HA01-HY-G-6247_R [379]" mesh="part_085" material="equipment" pos="-1.4102843 0.338496147 2.74898728" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA01-HY-G-6247_L [380]" mesh="part_086" material="equipment" pos="-1.4102843 0.338496147 2.74898728" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA01-HY-G-6247_M [381]" mesh="part_087" material="equipment" pos="-1.4152843 0.338496147 2.74898728" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-PYS-M6-L12 [382]" mesh="part_088" material="equipment" pos="-1.4143843 0.320495811 2.76298685" xyaxes="0 0.955035472 -0.296491564 0 0.296491564 0.955035472" />
+    <geom type="mesh" name="HA41-PYS-M6-L12 [383]" mesh="part_088" material="equipment" pos="-1.4143843 0.320496482 2.73498685" xyaxes="0 0.972048783 -0.234778968 0 0.234778968 0.972048783" />
+    <geom type="mesh" name="HA41-PYS-M6-L16 [384]" mesh="part_089" material="equipment" pos="-1.4140843 0.356495811 2.76298771" xyaxes="0 0.999996933 0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA41-PYS-M6-L16 [385]" mesh="part_089" material="equipment" pos="-1.4140843 0.356496482 2.73498771" xyaxes="0 0.999996933 0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA32-TS-408-M6 [386]" mesh="part_090" material="equipment" pos="-1.4069843 0.356495811 2.76298771" xyaxes="0 -0.999996933 -0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA32-TS-408-M6 [387]" mesh="part_090" material="equipment" pos="-1.4069843 0.356496482 2.73498771" xyaxes="0 -0.999996933 -0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA01-HY-G-6247_R [388]" mesh="part_085" material="equipment" pos="-1.4102843 0.338543126 0.790987282" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA01-HY-G-6247_L [389]" mesh="part_086" material="equipment" pos="-1.4102843 0.338543126 0.790987282" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA01-HY-G-6247_M [390]" mesh="part_087" material="equipment" pos="-1.4152843 0.338543126 0.790987282" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-PYS-M6-L12 [391]" mesh="part_088" material="equipment" pos="-1.4143843 0.32054279 0.80498685" xyaxes="0 0.955035472 -0.296491564 0 0.296491564 0.955035472" />
+    <geom type="mesh" name="HA41-PYS-M6-L12 [392]" mesh="part_088" material="equipment" pos="-1.4143843 0.320543462 0.77698685" xyaxes="0 0.972048783 -0.234778968 0 0.234778968 0.972048783" />
+    <geom type="mesh" name="HA41-PYS-M6-L16 [393]" mesh="part_089" material="equipment" pos="-1.4140843 0.35654279 0.804987714" xyaxes="0 0.999996933 0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA41-PYS-M6-L16 [394]" mesh="part_089" material="equipment" pos="-1.4140843 0.356543462 0.776987714" xyaxes="0 0.999996933 0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA32-TS-408-M6 [395]" mesh="part_090" material="equipment" pos="-1.4069843 0.35654279 0.804987714" xyaxes="0 -0.999996933 -0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA32-TS-408-M6 [396]" mesh="part_090" material="equipment" pos="-1.4069843 0.356543462 0.776987714" xyaxes="0 -0.999996933 -0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA01-HY-G-6247_R [397]" mesh="part_085" material="equipment" pos="-1.4102843 0.338519636 1.76998728" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA01-HY-G-6247_L [398]" mesh="part_086" material="equipment" pos="-1.4102843 0.338519636 1.76998728" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA01-HY-G-6247_M [399]" mesh="part_087" material="equipment" pos="-1.4152843 0.338519636 1.76998728" xyaxes="0 -1 -2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="HA41-PYS-M6-L12 [400]" mesh="part_088" material="equipment" pos="-1.4143843 0.3205193 1.78398685" xyaxes="0 0.955035472 -0.296491564 0 0.296491564 0.955035472" />
+    <geom type="mesh" name="HA41-PYS-M6-L12 [401]" mesh="part_088" material="equipment" pos="-1.4143843 0.320519972 1.75598685" xyaxes="0 0.972048783 -0.234778968 0 0.234778968 0.972048783" />
+    <geom type="mesh" name="HA41-PYS-M6-L16 [402]" mesh="part_089" material="equipment" pos="-1.4140843 0.3565193 1.78398771" xyaxes="0 0.999996933 0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA41-PYS-M6-L16 [403]" mesh="part_089" material="equipment" pos="-1.4140843 0.356519972 1.75598771" xyaxes="0 0.999996933 0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA32-TS-408-M6 [404]" mesh="part_090" material="equipment" pos="-1.4069843 0.3565193 1.78398771" xyaxes="0 -0.999996933 -0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA32-TS-408-M6 [405]" mesh="part_090" material="equipment" pos="-1.4069843 0.356519972 1.75598771" xyaxes="0 -0.999996933 -0.00247661954 0 -0.00247661954 0.999996933" />
+    <geom type="mesh" name="HA32-MZ-T [406]" mesh="part_091" material="equipment" pos="-1.3682843 -0.267506301 2.85099274" xyaxes="-1 0 0 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA32-MZ-T_吸附片 [407]" mesh="part_092" material="equipment" pos="-1.3952843 -0.267505893 2.83397274" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+    <geom type="mesh" name="HA41-BYS-M5-L10 [408]" mesh="part_093" material="equipment" pos="-1.3937843 -0.253505893 2.83397308" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-BYS-M5-L10 [409]" mesh="part_093" material="equipment" pos="-1.3937843 -0.281505893 2.83397241" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-BYS-M6-L12 [410]" mesh="part_094" material="equipment" pos="-1.3682843 -0.280006756 2.86997074" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA41-BYS-M6-L12 [411]" mesh="part_094" material="equipment" pos="-1.3682843 -0.255006756 2.86997134" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA32-TS-408-M6 [412]" mesh="part_090" material="equipment" pos="-1.3742843 -0.280006756 2.86997074" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA32-TS-408-M6 [413]" mesh="part_090" material="equipment" pos="-1.3742843 -0.255006756 2.86997134" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA32-TS-408-M5 [414]" mesh="part_095" material="equipment" pos="-1.3992843 -0.253505893 2.83397308" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA32-TS-408-M5 [415]" mesh="part_095" material="equipment" pos="-1.3992843 -0.281505893 2.83397241" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+    <geom type="mesh" name="HA32-MZ-T [416]" mesh="part_091" material="equipment" pos="-1.3682843 -0.267454426 0.688952742" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="HA32-MZ-T_吸附片 [417]" mesh="part_092" material="equipment" pos="-1.3952843 -0.267454835 0.705972742" xyaxes="0 2.39934421e-05 -1 1 0 0" />
+    <geom type="mesh" name="HA41-BYS-M5-L10 [418]" mesh="part_093" material="equipment" pos="-1.3937843 -0.281454835 0.705972406" xyaxes="0 1 2.39934421e-05 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-BYS-M5-L10 [419]" mesh="part_093" material="equipment" pos="-1.3937843 -0.253454835 0.705973078" xyaxes="0 1 2.39934421e-05 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-BYS-M6-L12 [420]" mesh="part_094" material="equipment" pos="-1.3682843 -0.254953971 0.669974741" xyaxes="0 1 2.39934421e-05 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA41-BYS-M6-L12 [421]" mesh="part_094" material="equipment" pos="-1.3682843 -0.279953971 0.669974141" xyaxes="0 1 2.39934421e-05 0 2.39934421e-05 -1" />
+    <geom type="mesh" name="HA32-TS-408-M6 [422]" mesh="part_090" material="equipment" pos="-1.3742843 -0.254953971 0.669974741" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA32-TS-408-M6 [423]" mesh="part_090" material="equipment" pos="-1.3742843 -0.279953971 0.669974141" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA32-TS-408-M5 [424]" mesh="part_095" material="equipment" pos="-1.3992843 -0.281454835 0.705972406" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="HA32-TS-408-M5 [425]" mesh="part_095" material="equipment" pos="-1.3992843 -0.253454835 0.705973078" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+    <geom type="mesh" name="外观钣金1 [426]" mesh="part_096" material="equipment" pos="-2.44226242 -0.702443538 0.235140277" xyaxes="-1 0 0 0 -4.79868842e-05 0.999999999" />
+    <geom type="mesh" name="环形外观件 [427]" mesh="part_097" material="equipment" pos="-2.44226242 -0.702442141 0.176920528" xyaxes="-1 0 0 0 -4.79868842e-05 0.999999999" />
+    <geom type="mesh" name="下层外壳 [428]" mesh="part_098" material="equipment" pos="-0.160284305 -0.0184369356 -0.0400212834" xyaxes="0 1 2.39934421e-05 -1 0 0" />
+    <geom type="mesh" name="下层外壳直型 [429]" mesh="part_099" material="equipment" pos="-0.760284305 -0.0184380153 0.00497871656" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="机械臂外壳 [430]" mesh="part_100" material="equipment" pos="-1.3602843 -0.0184478526 0.414978716" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="D100-M16x100重型地脚 [431]" mesh="part_101" material="equipment" pos="-1.3102843 -0.363430697 -0.300029561" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="D100-M16x100重型地脚 [432]" mesh="part_101" material="equipment" pos="-1.3102843 0.336569302 -0.29999597" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="D100-M16x100重型地脚 [433]" mesh="part_101" material="equipment" pos="-0.210284305 -0.363430697 -0.300029561" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="D100-M16x100重型地脚 [434]" mesh="part_101" material="equipment" pos="-0.210284305 0.336569302 -0.29999597" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="________2^______________.STEP.STEP [435]" mesh="part_102" material="equipment" pos="-0.154914133 0.281713883 0.339278909" xyaxes="0 -0.834769707 0.550599252 0 -0.550599252 -0.834769707" />
+    <geom type="mesh" name="____________22__.STEP.STEP [436]" mesh="part_103" material="equipment" pos="-0.150284305 -0.327694733 0.337599025" xyaxes="0 0.999993098 0.00371547685 0 0.00371547685 -0.999993098" />
+    <geom type="mesh" name="______-7.STEP.STEP [437]" mesh="part_104" material="equipment" pos="-0.434836913 -0.425438191 0.0122838912" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="__________A2.STEP.STEP [438]" mesh="part_105" material="equipment" pos="-0.170284305 -0.0184338525 -0.168521283" xyaxes="0 1 2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="______A1.STEP.STEP [439]" mesh="part_106" material="equipment" pos="-0.197284305 -0.0184339964 -0.162521283" xyaxes="0 -1 -2.39934421e-05 1 0 0" />
+    <geom type="mesh" name="G070E.STEP.STEP [440]" mesh="part_107" material="equipment" pos="-0.148234305 -0.0252415397 0.151868199" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+    <geom type="mesh" name="____________22__.STEP.STEP [441]" mesh="part_103" material="equipment" pos="-0.150284305 -0.267694733 0.337601904" xyaxes="0 0.999993098 0.00371547685 0 0.00371547685 -0.999993098" />
+    <geom type="mesh" name="____________22__.STEP.STEP [442]" mesh="part_103" material="equipment" pos="-0.150284305 -0.207694733 0.337604783" xyaxes="0 0.999993098 0.00371547685 0 0.00371547685 -0.999993098" />
+    <!-- J1 至 J6 按父子刚体嵌套。body 的 pos 相对父刚体，joint 的 axis
+         用所在刚体的局部坐标表示。轴线取自配合件的同心轴孔，q=0 对应 IGES 装配姿态。 -->
+    <body name="p10_link1" pos="-0.560284305 -0.0184619367 1.001978716" gravcomp="1">
+      <!-- J1 和 J6 上装有可切换精度的零件。显式沿用全精度模型编译出的
+           质量、质心和主惯量，使显示网格的选择不影响这些刚体参数。 -->
+      <inertial pos="-0.085105056176648111 0.02022645901907355 0.30984711633369227" quat="0.40567349043792983 0.40035281667729555 0.81374249076650873 0.11388502998894973" mass="2991.1674934032749" diaginertia="209.20686703943065 182.64894356159482 94.812386071500356" />
+      <joint name="J1" type="hinge" axis="0 -.0000239934 1" />
+      <geom type="mesh" name="J1COVER_part2 [5]" mesh="part_005" material="arm" pos="0.000062793 -0.001996473 -0.147000048" xyaxes="1 0 0 0 1 2.39934421e-05" />
+      <geom type="mesh" name="J2_v03 [11]" mesh="part_011" material="arm" pos="0 -0.0000066703 0.278000004" xyaxes="1 0 0 0 1 2.39934421e-05" />
+      <geom type="mesh" name="后支撑架 [443]" mesh="part_108" material="equipment" pos="-0.002929928 -0.0194927612 0.156999534" xyaxes="1 0 0 0 1 2.39934421e-05" />
+      <geom type="mesh" name="相机固定框架 [444]" mesh="part_109" material="equipment" pos="-0.324929918 0.050500422 0.441501214" xyaxes="0.00994529396 0.999950544 2.39922555e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="相机连接平板 [445]" mesh="part_110" material="equipment" pos="-0.304929928 0.0505015283 0.395001214" xyaxes="0 2.39934421e-05 -1 -1 0 0" />
+      <geom type="mesh" name="SND013023-733 前支撑架 [446]" mesh="part_111" material="equipment" pos="0.194 -0.0364873484 0.278999124" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+      <geom type="mesh" name="SND013023-812 视觉模组安装平台 [447]" mesh="part_112" material="equipment" pos="-0.002922907 -0.0194939538 0.388999534" xyaxes="1 0 0 0 1 2.39934421e-05" />
+      <geom type="mesh" name="相机右前连接件 [448]" mesh="part_113" material="equipment" pos="0.12 -0.3494839663 0.104147624" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+      <geom type="mesh" name="相机立柱连接件B [449]" mesh="part_114" material="equipment" pos="0.120013173 -0.3414878863 0.120147814" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="相机右后连接件 [450]" mesh="part_115" material="equipment" pos="0.104070072 -0.3494867833 0.104147624" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+      <geom type="mesh" name="Camera2 [451]" mesh="part_116" material="equipment" pos="2.600560785 0.0212653369 4.112255204" xyaxes="0.00994518043 0.999950545 2.40875229e-05 0.766006559 -0.00760296628 -0.642787792" />
+      <geom type="mesh" name="Camera Bracket [452]" mesh="part_117" material="equipment" pos="-0.344781638 0.1406466207 0.678681464" xyaxes="0.64275582 -0.00641109177 0.76604429 -0.766006558 0.00760311448 0.642787792" />
+      <geom type="mesh" name="cable1 [458]" mesh="part_118" material="equipment" pos="-0.326032627 -0.0025980536 0.721583404" xyaxes="-0.766006559 0.00760296628 0.642787792 0.477845654 0.675597453 0.561454907" />
+      <geom type="mesh" name="cable2 [459]" mesh="part_119" material="equipment" pos="-0.317562578 -0.0186853828 0.719839854" xyaxes="-0.920533154 0.390661365 -0.0015523601 0.366215483 0.861532926 -0.351635091" />
+      <geom type="mesh" name="TS130-18K配400w输入14-50-M4-70(1) [460]" mesh="part_120" material="equipment" pos="-0.324929928 0.0505015164 0.395501214" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="MS1H1-40B30CB-(x)334Z二代F款004 [461]" mesh="part_121" material="equipment" pos="-0.324929928 -0.0124974399 0.351999704" xyaxes="1 0 0 0 1 2.39934421e-05" />
+      <geom type="mesh" name="步科400W电机 [462]" mesh="part_122" material="equipment" pos="-0.324929928 -0.0124966361 0.318499704" xyaxes="0 -1 -2.39934421e-05 0 2.39934421e-05 -1" />
+      <geom type="mesh" name="00_63^SY-307_1_ASM_63_ASM_MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [463]" mesh="part_123" material="equipment" pos="-0.324929928 -0.0346990979 0.421099164" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="_51350_63^SY-307_1_ASM_63_ASM_MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [464]" mesh="part_124" material="equipment" pos="-0.324929928 -0.0346990979 0.421099164" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="_69880_63^SY-307_1_ASM_63_ASM_MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [465]" mesh="part_125" material="equipment" pos="-0.324929928 -0.0346990979 0.421099164" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="_82320_63^SY-307_1_ASM_63_ASM_MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [466]" mesh="part_126" material="equipment" pos="-0.324929928 -0.0346990979 0.421099164" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="0_63^SY-307_1_ASM_63_ASM_MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [467]" mesh="part_127" material="equipment" pos="-0.324929928 -0.0346990979 0.421099164" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="BASE_130_59^MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [468]" mesh="part_128" material="equipment" pos="-0.324929928 0.0293015164 0.395500704" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="HOLDER-MT85_87^MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [469]" mesh="part_129" material="equipment" pos="-0.324929928 -0.0056992514 0.427499864" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="BEARING-SEAT_85_46^MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [470]" mesh="part_130" material="equipment" pos="-0.366729928 -0.0124984836 0.395499704" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="FLANGE-50-70-M4_85_52^MT85-10-14-50-70外形图(2)_MT85-10-14-50-70外形图 [471]" mesh="part_131" material="equipment" pos="-0.324929928 0.0293015164 0.395500704" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="相机固定支架 [472]" mesh="part_132" material="equipment" pos="-0.344928929 0.050694889 0.626501214" xyaxes="-0.999950544 0.00994529395 2.38621832e-07 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="固定支架封板 [473]" mesh="part_133" material="equipment" pos="-0.396926367 0.0512128748 0.591501234" xyaxes="-0.00994529396 -0.999950544 -2.39922555e-05 0 -2.39934421e-05 1" />
+      <geom type="mesh" name="内六角螺栓 M3x12 [474]" mesh="part_134" material="equipment" pos="-0.399012519 0.0928359301 0.581502224" xyaxes="0.999950544 -0.00994529337 -2.42320639e-05 0.00994529396 0.999950544 2.39922555e-05" />
+      <geom type="mesh" name="内六角螺栓 M3x12 [475]" mesh="part_134" material="equipment" pos="-0.399012519 0.0928354502 0.601502224" xyaxes="0.999950544 -0.00994529337 -2.42320639e-05 0.00994529396 0.999950544 2.39922555e-05" />
+      <geom type="mesh" name="内六角螺栓 M3x12 [476]" mesh="part_134" material="equipment" pos="-0.399839967 0.0096400448 0.581500234" xyaxes="-0.999950544 0.00994529337 2.42320639e-05 -0.00994529396 -0.999950544 -2.39922555e-05" />
+      <geom type="mesh" name="内六角螺栓 M3x12 [477]" mesh="part_134" material="equipment" pos="-0.399839967 0.0096395649 0.601500234" xyaxes="-0.999950544 0.00994529337 2.42320639e-05 -0.00994529396 -0.999950544 -2.39922555e-05" />
+      <body name="p10_link2" pos="0.075 -0.1035017401 0.2779975208" gravcomp="1">
+        <joint name="J2" type="hinge" axis="0 1 .0000239934" />
+        <geom type="mesh" name="J3_v02 [8]" mesh="part_008" material="arm" pos="-0.05397197 -0.4109929782 -0.0113472968" xyaxes="0.978641399 -4.93244784e-06 0.205574833 0 1 2.39934421e-05" />
+        <body name="p10_link3" pos="-0.1726828597 0.0309753457 0.8220595136" gravcomp="1">
+          <joint name="J3" type="hinge" axis="0 1 .0000239934" />
+          <geom type="mesh" name="J3COVER_part3 [2]" mesh="part_002" material="arm" pos="0.0108189397 -0.3302797109 -0.0033638704" xyaxes="0.954523722 0.0349066008 -0.296084437 -0.0333327029 0.999390579 0.0103635045" />
+          <geom type="mesh" name="J4_v01 [7]" mesh="part_007" material="arm" pos="0.0000000007 -0.3336533469 -0.0000080004" xyaxes="0.955105546 7.10843516e-06 -0.296265752 0 1 2.39934421e-05" />
+          <body name="p10_link4" pos="0.340200193 0.0724971487 0.1195805018" gravcomp="1">
+            <joint name="J4" type="hinge" axis=".955105546 .0000071084 -.296265752" />
+            <geom type="mesh" name="J3_ARM_v2 [12]" mesh="part_012" material="arm" pos="-0.0031136463 -0.0001661047 0.0009658178" xyaxes="0.955105546 7.10843516e-06 -0.296265752 0 1 2.39934421e-05" />
+            <body name="p10_link5" pos="0.5735790824 -0.0536957315 -0.1779207277" gravcomp="1">
+              <joint name="J5" type="hinge" axis="0 1 .0000239934" />
+              <geom type="mesh" name="J5_v02 [10]" mesh="part_010" material="arm" pos="0.0000000003 0.0525 0.0000012655" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+              <body name="p10_link6" pos="0.0000000003 0.0525008518 -0.0354987345" gravcomp="1">
+                <!-- 末端吸具随 J6 一起运动，其惯性参数取自全精度装配。 -->
+                <inertial pos="0.0097079239181408813 0.018850273394880372 -0.20783858659496854" quat="0.44981472828959523 0.44997411958071559 -0.54458083370731425 0.5464629150088478" mass="3479.8942835132539" diaginertia="201.53765990509712 192.29802651911751 25.605923816661502" />
+                <joint name="J6" type="hinge" axis="0 -.0000239934 1" />
+                <geom type="mesh" name="J6FLANGE [6]" mesh="part_006" material="arm" pos="0 0.0000013398 -0.05583801" xyaxes="0.337902665 -0.941181061 -2.25821733e-05 -0.941181061 -0.337902665 -8.10744807e-06" />
+                <geom type="mesh" name="SND013037-350 吸盘连接法兰 [15]" mesh="part_015" material="suction" pos="0 0.000004051 -0.16883801" xyaxes="0.707106781 -0.707106781 -1.69659256e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-957+密封垫36X50.step [16]" mesh="part_016" material="equipment" pos="0.025 -0.2049948909 -0.21293172" xyaxes="1 0 0 0 1 2.39934421e-05" />
+                <geom type="mesh" name="SND013023-957+密封垫36X50.step [17]" mesh="part_016" material="equipment" pos="0.025 0.2050051091 -0.21292188" xyaxes="1 0 0 0 1 2.39934421e-05" />
+                <geom type="mesh" name="SND013033-066+3D打印 控制模块罩壳开孔A [18]" mesh="part_017" material="equipment" pos="-0.15 0.0000051089 -0.2129268" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013033-299+吸盘罩壳A（后处理） [19]" mesh="part_018" material="suction" pos="-0.116 0.000004437 -0.1849268" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013033-300+镜向吸盘罩壳A（后处理） [20]" mesh="part_019" material="suction" pos="-0.116 0.000004437 -0.1849268" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013033-0791+控制模块罩壳C [21]" mesh="part_020" material="equipment" pos="-0.039 0.000004509 -0.1879268" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013033-067+控制模块罩壳B [22]" mesh="part_021" material="equipment" pos="-0.119 0.0000051089 -0.2129268" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013033-0711+单控吸盘顶板800-240（G1-4螺纹） [23]" mesh="part_022" material="suction" pos="0.001 0.0000051089 -0.2129268" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="AK105E [24]" mesh="part_023" material="equipment" pos="0.123586412 -0.3652946439 -0.22321948" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [25]" mesh="part_023" material="equipment" pos="0.075586412 -0.3652946439 -0.22321948" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [26]" mesh="part_023" material="equipment" pos="0.027586412 -0.3652946439 -0.22321948" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [27]" mesh="part_023" material="equipment" pos="-0.020413588 -0.3652946439 -0.22321948" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [28]" mesh="part_023" material="equipment" pos="-0.068413588 -0.3652946439 -0.22321948" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [29]" mesh="part_023" material="equipment" pos="0.123586412 -0.3182946439 -0.22321836" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [30]" mesh="part_023" material="equipment" pos="0.075586412 -0.3182946439 -0.22321836" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [31]" mesh="part_023" material="equipment" pos="0.027586412 -0.3182946439 -0.22321836" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [32]" mesh="part_023" material="equipment" pos="-0.020413588 -0.3182946439 -0.22321836" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [33]" mesh="part_023" material="equipment" pos="-0.068413588 -0.3182946439 -0.22321836" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [34]" mesh="part_023" material="equipment" pos="0.123586412 -0.2712946439 -0.22321723" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [35]" mesh="part_023" material="equipment" pos="0.075586412 -0.2712946439 -0.22321723" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [36]" mesh="part_023" material="equipment" pos="0.027586412 -0.2712946439 -0.22321723" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [37]" mesh="part_023" material="equipment" pos="-0.020413588 -0.2712946439 -0.22321723" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [38]" mesh="part_023" material="equipment" pos="-0.068413588 -0.2712946439 -0.22321723" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [39]" mesh="part_023" material="equipment" pos="0.123586412 -0.2242946439 -0.2232161" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [40]" mesh="part_023" material="equipment" pos="0.075586412 -0.2242946439 -0.2232161" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [41]" mesh="part_023" material="equipment" pos="0.027586412 -0.2242946439 -0.2232161" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [42]" mesh="part_023" material="equipment" pos="-0.020413588 -0.2242946439 -0.2232161" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [43]" mesh="part_023" material="equipment" pos="-0.068413588 -0.2242946439 -0.2232161" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [44]" mesh="part_023" material="equipment" pos="0.123586412 -0.1772946439 -0.22321497" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [45]" mesh="part_023" material="equipment" pos="0.075586412 -0.1772946439 -0.22321497" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [46]" mesh="part_023" material="equipment" pos="0.027586412 -0.1772946439 -0.22321497" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [47]" mesh="part_023" material="equipment" pos="-0.020413588 -0.1772946439 -0.22321497" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [48]" mesh="part_023" material="equipment" pos="-0.068413588 -0.1772946439 -0.22321497" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [49]" mesh="part_023" material="equipment" pos="0.123586412 -0.1302946439 -0.22321385" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [50]" mesh="part_023" material="equipment" pos="0.075586412 -0.1302946439 -0.22321385" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [51]" mesh="part_023" material="equipment" pos="0.027586412 -0.1302946439 -0.22321385" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [52]" mesh="part_023" material="equipment" pos="-0.020413588 -0.1302946439 -0.22321385" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [53]" mesh="part_023" material="equipment" pos="-0.068413588 -0.1302946439 -0.22321385" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [54]" mesh="part_023" material="equipment" pos="0.123586412 -0.0832946439 -0.22321272" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [55]" mesh="part_023" material="equipment" pos="0.075586412 -0.0832946439 -0.22321272" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [56]" mesh="part_023" material="equipment" pos="0.027586412 -0.0832946439 -0.22321272" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [57]" mesh="part_023" material="equipment" pos="-0.020413588 -0.0832946439 -0.22321272" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [58]" mesh="part_023" material="equipment" pos="-0.068413588 -0.0832946439 -0.22321272" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [59]" mesh="part_023" material="equipment" pos="0.123586412 -0.0362946444 -0.22321159" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [60]" mesh="part_023" material="equipment" pos="0.075586412 -0.0362946444 -0.22321159" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [61]" mesh="part_023" material="equipment" pos="0.027586412 -0.0362946444 -0.22321159" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [62]" mesh="part_023" material="equipment" pos="-0.020413588 -0.0362946444 -0.22321159" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [63]" mesh="part_023" material="equipment" pos="-0.068413588 -0.0362946444 -0.22321159" xyaxes="0 -2.39934421e-05 1 -1 0 0" />
+                <geom type="mesh" name="AK105E [64]" mesh="part_023" material="equipment" pos="-0.0783 -0.0265810563 -0.22321136" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+                <geom type="mesh" name="AK105E [65]" mesh="part_023" material="equipment" pos="-0.0303 -0.0265810563 -0.22321136" xyaxes="0 -2.39934421e-05 1 0 1 2.39934421e-05" />
+                <geom type="mesh" name="AK105E [66]" mesh="part_023" material="equipment" pos="0.0803 0.0265917675 -0.22321008" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+                <geom type="mesh" name="AK105E [67]" mesh="part_023" material="equipment" pos="0.0323 0.0265917675 -0.22321008" xyaxes="0 -2.39934421e-05 1 0 -1 -2.39934421e-05" />
+                <geom type="mesh" name="AK105E [68]" mesh="part_023" material="equipment" pos="0.070413588 0.0363053556 -0.22320985" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [69]" mesh="part_023" material="equipment" pos="0.022413588 0.0363053556 -0.22320985" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [70]" mesh="part_023" material="equipment" pos="-0.025586412 0.0363053556 -0.22320985" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [71]" mesh="part_023" material="equipment" pos="-0.073586412 0.0363053556 -0.22320985" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [72]" mesh="part_023" material="equipment" pos="-0.121586412 0.0363053556 -0.22320985" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [73]" mesh="part_023" material="equipment" pos="0.070413588 0.0833053556 -0.22320872" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [74]" mesh="part_023" material="equipment" pos="0.022413588 0.0833053556 -0.22320872" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [75]" mesh="part_023" material="equipment" pos="-0.025586412 0.0833053556 -0.22320872" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [76]" mesh="part_023" material="equipment" pos="-0.073586412 0.0833053556 -0.22320872" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [77]" mesh="part_023" material="equipment" pos="-0.121586412 0.0833053556 -0.22320872" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [78]" mesh="part_023" material="equipment" pos="0.070413588 0.1303053551 -0.22320759" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [79]" mesh="part_023" material="equipment" pos="0.022413588 0.1303053551 -0.22320759" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [80]" mesh="part_023" material="equipment" pos="-0.025586412 0.1303053551 -0.22320759" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [81]" mesh="part_023" material="equipment" pos="-0.073586412 0.1303053551 -0.22320759" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [82]" mesh="part_023" material="equipment" pos="-0.121586412 0.1303053551 -0.22320759" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [83]" mesh="part_023" material="equipment" pos="0.070413588 0.1773053551 -0.22320647" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [84]" mesh="part_023" material="equipment" pos="0.022413588 0.1773053551 -0.22320647" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [85]" mesh="part_023" material="equipment" pos="-0.025586412 0.1773053551 -0.22320647" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [86]" mesh="part_023" material="equipment" pos="-0.073586412 0.1773053551 -0.22320647" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [87]" mesh="part_023" material="equipment" pos="-0.121586412 0.1773053551 -0.22320647" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [88]" mesh="part_023" material="equipment" pos="0.070413588 0.2243053551 -0.22320534" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [89]" mesh="part_023" material="equipment" pos="0.022413588 0.2243053551 -0.22320534" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [90]" mesh="part_023" material="equipment" pos="-0.025586412 0.2243053551 -0.22320534" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [91]" mesh="part_023" material="equipment" pos="-0.073586412 0.2243053551 -0.22320534" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [92]" mesh="part_023" material="equipment" pos="-0.121586412 0.2243053551 -0.22320534" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [93]" mesh="part_023" material="equipment" pos="0.070413588 0.2713053551 -0.22320421" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [94]" mesh="part_023" material="equipment" pos="0.022413588 0.2713053551 -0.22320421" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [95]" mesh="part_023" material="equipment" pos="-0.025586412 0.2713053551 -0.22320421" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [96]" mesh="part_023" material="equipment" pos="-0.073586412 0.2713053551 -0.22320421" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [97]" mesh="part_023" material="equipment" pos="-0.121586412 0.2713053551 -0.22320421" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [98]" mesh="part_023" material="equipment" pos="0.070413588 0.3183053551 -0.22320308" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [99]" mesh="part_023" material="equipment" pos="0.022413588 0.3183053551 -0.22320308" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [100]" mesh="part_023" material="equipment" pos="-0.025586412 0.3183053551 -0.22320308" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [101]" mesh="part_023" material="equipment" pos="-0.073586412 0.3183053551 -0.22320308" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [102]" mesh="part_023" material="equipment" pos="-0.121586412 0.3183053551 -0.22320308" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [103]" mesh="part_023" material="equipment" pos="0.070413588 0.3653053551 -0.22320195" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [104]" mesh="part_023" material="equipment" pos="0.022413588 0.3653053551 -0.22320195" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [105]" mesh="part_023" material="equipment" pos="-0.025586412 0.3653053551 -0.22320195" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [106]" mesh="part_023" material="equipment" pos="-0.073586412 0.3653053551 -0.22320195" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="AK105E [107]" mesh="part_023" material="equipment" pos="-0.121586412 0.3653053551 -0.22320195" xyaxes="0 -2.39934421e-05 1 1 0 0" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [108]" mesh="part_024" material="suction" pos="0.1115 -0.1689952149 -0.19943086" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [109]" mesh="part_024" material="suction" pos="0.1115 0.1690047851 -0.19942275" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [110]" mesh="part_024" material="suction" pos="0.0715 0.1690047851 -0.19942275" xyaxes="-1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [111]" mesh="part_024" material="suction" pos="0.0715 -0.1689952149 -0.19943086" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [112]" mesh="part_024" material="suction" pos="-0.0615 -0.1689952149 -0.19943086" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [113]" mesh="part_024" material="suction" pos="-0.0165 -0.1689952149 -0.19943086" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [114]" mesh="part_024" material="suction" pos="-0.0615 0.1690047851 -0.19942275" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013023-1329+吸盘连接底座下 [115]" mesh="part_024" material="suction" pos="-0.0165 0.1690047851 -0.19942275" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013033-073+（G3-4）-25宝塔接头安装板 [116]" mesh="part_025" material="equipment" pos="0.025 0.2050051091 -0.21292188" xyaxes="-1 0 0 0 -1 -2.39934421e-05" />
+                <geom type="mesh" name="SND013033-073+（G3-4）-25宝塔接头安装板 [117]" mesh="part_025" material="equipment" pos="0.025 -0.2049948909 -0.21293172" xyaxes="1 0 0 0 1 2.39934421e-05" />
+                <geom type="mesh" name="SND013033-0721+单控吸盘底板800-240 [118]" mesh="part_026" material="suction" pos="0.001 0.0000054688 -0.2279268" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="M5x25+7 [119]" mesh="part_027" material="equipment" pos="-0.074 -0.3579948909 -0.21293539" xyaxes="-0.962121358 -0.272621519 -6.54112864e-06 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [120]" mesh="part_027" material="equipment" pos="0.071 -0.3579948909 -0.21293539" xyaxes="-0.986954986 -0.160996448 -3.86285896e-06 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [121]" mesh="part_027" material="equipment" pos="-0.074 -0.2129948909 -0.21293191" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [122]" mesh="part_027" material="equipment" pos="0.071 -0.2129948909 -0.21293191" xyaxes="-0.22934361 0.973345523 2.33539095e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [123]" mesh="part_027" material="equipment" pos="0.071 0.2130051091 -0.21292169" xyaxes="-0.986954986 -0.160996448 -3.86285896e-06 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [124]" mesh="part_027" material="equipment" pos="0.071 0.3580051091 -0.21291821" xyaxes="-0.22934361 0.973345523 2.33539095e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [125]" mesh="part_027" material="equipment" pos="-0.074 0.3580051091 -0.21291821" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [126]" mesh="part_027" material="equipment" pos="-0.074 0.2130051091 -0.21292169" xyaxes="-0.962121358 -0.272621519 -6.54112864e-06 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="控制驱动板 [127]" mesh="part_028" material="equipment" pos="0.054832364 0.0000038132 -0.1589268" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="控制驱动板 [128]" mesh="part_028" material="equipment" pos="0.054832364 0.0000028055 -0.1169268" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="M4x40+6 [129]" mesh="part_029" material="equipment" pos="0.070832364 -0.0844962349 -0.15692883" xyaxes="-0.546944139 -0.837169104 -2.00865684e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [130]" mesh="part_027" material="equipment" pos="0.071 -0.1229948909 -0.21292975" xyaxes="-0.986954986 -0.160996448 -3.86285896e-06 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="DN20外丝宝塔接头G3-4X25 [131]" mesh="part_030" material="equipment" pos="0.025 -0.2049955629 -0.18493172" xyaxes="-0.50323812 -0.864147785 -2.07338799e-05 -0.864147785 0.503238119 1.20744147e-05" />
+                <geom type="mesh" name="DN20外丝宝塔接头G3-4X25 [132]" mesh="part_030" material="equipment" pos="0.025 0.2050044371 -0.18492188" xyaxes="-0.546944139 -0.837169104 -2.00865684e-05 -0.837169104 0.546944138 1.31230725e-05" />
+                <geom type="mesh" name="SND013033-082+控制板固定板 [133]" mesh="part_031" material="equipment" pos="0.056 0.0000090915 -0.16883801" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="尼龙螺柱M4x10+6 [134]" mesh="part_032" material="equipment" pos="0.070832364 -0.0844961869 -0.15892883" xyaxes="-0.546944139 -0.837169104 -2.00865684e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="SND013033-081+控制板固定件 [135]" mesh="part_033" material="equipment" pos="0.057 -0.1119954909 -0.18792949" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="M4×8内六角圆柱头螺钉 [136]" mesh="part_034" material="equipment" pos="0.114832364 -0.1219956829 -0.17992973" xyaxes="-1 0 0 0 0.990999479 -0.133865724" />
+                <geom type="mesh" name="M5x25+7 [137]" mesh="part_027" material="equipment" pos="0.071 0.1230051091 -0.21292385" xyaxes="-0.76549177 0.643445686 1.54384768e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [138]" mesh="part_027" material="equipment" pos="0.015 0.1230051091 -0.21292385" xyaxes="-0.248439284 0.96864747 2.3241187e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [139]" mesh="part_027" material="equipment" pos="0.015 -0.1229948909 -0.21292975" xyaxes="-0.986954986 -0.160996448 -3.86285896e-06 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="镜向控制板固定条 [140]" mesh="part_035" material="equipment" pos="0.057 0.112004509 -0.18792411" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="M5×20内六角沉头螺钉 [141]" mesh="part_036" material="equipment" pos="0.071 0.3580049171 -0.20491821" xyaxes="0 2.39934421e-05 -1 0 1 2.39934421e-05" />
+                <geom type="mesh" name="M5x25+7 [142]" mesh="part_027" material="equipment" pos="-0.074 0.1000051088 -0.2129244" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [143]" mesh="part_027" material="equipment" pos="-0.012 -0.0769948114 -0.21625275" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [144]" mesh="part_027" material="equipment" pos="-0.074 -0.0999948909 -0.2129292" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [145]" mesh="part_027" material="equipment" pos="-0.025 0.1230051091 -0.21292385" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [146]" mesh="part_027" material="equipment" pos="-0.012 0.0770051088 -0.21292495" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="M5x25+7 [147]" mesh="part_027" material="equipment" pos="-0.025 -0.1229948909 -0.21292975" xyaxes="0.889675948 -0.456592497 -1.09552256e-05 0 2.39934421e-05 -1" />
+                <geom type="mesh" name="1分转1分 [148]" mesh="part_037" material="equipment" pos="-0.017 -0.0299951791 -0.20092752" xyaxes="0 2.39934421e-05 -1 -0.923728021 0.383049008 9.19066419e-06" />
+                <geom type="mesh" name="1分转1分 [149]" mesh="part_037" material="equipment" pos="-0.017 -0.029995467 -0.18892752" xyaxes="0 2.39934421e-05 -1 -0.923728021 0.383049008 9.19066419e-06" />
+                <geom type="mesh" name="DPSN101020 [150]" mesh="part_038" material="equipment" pos="-0.017 -0.0299963211 -0.15332752" xyaxes="0 2.39934421e-05 -1 -1 0 0" />
+                <geom type="mesh" name="安全触边1 [151]" mesh="part_039" material="equipment" pos="0.001 -0.3999946629 -0.2224364" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="安全触边1 [152]" mesh="part_039" material="equipment" pos="0.006 0.4000053371 -0.2224172" xyaxes="0 1 2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="安全触边2 [153]" mesh="part_040" material="equipment" pos="0.121 0.0000053368 -0.2224268" xyaxes="1 0 0 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="SND013033-1061+3D打印 控制模块罩壳开孔A [154]" mesh="part_041" material="equipment" pos="-0.15 0.0000051104 -0.21299031" xyaxes="0 -1 -2.39934421e-05 0 -2.39934421e-05 1" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [155]" mesh="part_042" material="suction" pos="0.097 -0.3819946269 -0.22393597" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [156]" mesh="part_042" material="suction" pos="0.097 0.3820053731 -0.22391764" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [157]" mesh="part_042" material="suction" pos="-0.095 0.0000053728 -0.2239268" xyaxes="-0.433110368 0.901340895 2.16262706e-05 -0.901340895 -0.433110368 -1.03918085e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [158]" mesh="part_042" material="suction" pos="0.049 0.3820053731 -0.22391764" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [159]" mesh="part_042" material="suction" pos="0.001 0.3820053731 -0.22391764" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [160]" mesh="part_042" material="suction" pos="-0.047 0.3820053731 -0.22391764" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [161]" mesh="part_042" material="suction" pos="-0.095 0.3820053731 -0.22391764" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [162]" mesh="part_042" material="suction" pos="0.097 0.3350053731 -0.22391876" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [163]" mesh="part_042" material="suction" pos="0.049 0.3350053731 -0.22391876" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [164]" mesh="part_042" material="suction" pos="0.001 0.3350053731 -0.22391876" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [165]" mesh="part_042" material="suction" pos="-0.047 0.3350053731 -0.22391876" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [166]" mesh="part_042" material="suction" pos="-0.095 0.3350053731 -0.22391876" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [167]" mesh="part_042" material="suction" pos="0.097 0.2880053731 -0.22391989" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [168]" mesh="part_042" material="suction" pos="0.049 0.2880053731 -0.22391989" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [169]" mesh="part_042" material="suction" pos="0.001 0.2880053731 -0.22391989" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [170]" mesh="part_042" material="suction" pos="-0.047 0.2880053731 -0.22391989" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [171]" mesh="part_042" material="suction" pos="-0.095 0.2880053731 -0.22391989" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [172]" mesh="part_042" material="suction" pos="0.097 0.2410053731 -0.22392102" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [173]" mesh="part_042" material="suction" pos="0.049 0.2410053731 -0.22392102" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [174]" mesh="part_042" material="suction" pos="0.001 0.2410053731 -0.22392102" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [175]" mesh="part_042" material="suction" pos="-0.047 0.2410053731 -0.22392102" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [176]" mesh="part_042" material="suction" pos="-0.095 0.2410053731 -0.22392102" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [177]" mesh="part_042" material="suction" pos="0.097 0.1940053731 -0.22392215" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [178]" mesh="part_042" material="suction" pos="0.049 0.1940053731 -0.22392215" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [179]" mesh="part_042" material="suction" pos="0.001 0.1940053731 -0.22392215" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [180]" mesh="part_042" material="suction" pos="-0.047 0.1940053731 -0.22392215" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [181]" mesh="part_042" material="suction" pos="-0.095 0.1940053731 -0.22392215" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [182]" mesh="part_042" material="suction" pos="0.097 0.1470053731 -0.22392327" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [183]" mesh="part_042" material="suction" pos="0.049 0.1470053731 -0.22392327" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [184]" mesh="part_042" material="suction" pos="0.001 0.1470053731 -0.22392327" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [185]" mesh="part_042" material="suction" pos="-0.047 0.1470053731 -0.22392327" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [186]" mesh="part_042" material="suction" pos="-0.095 0.1470053731 -0.22392327" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [187]" mesh="part_042" material="suction" pos="0.097 0.1000053728 -0.2239244" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [188]" mesh="part_042" material="suction" pos="0.049 0.1000053728 -0.2239244" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [189]" mesh="part_042" material="suction" pos="0.001 0.1000053728 -0.2239244" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [190]" mesh="part_042" material="suction" pos="-0.047 0.1000053728 -0.2239244" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [191]" mesh="part_042" material="suction" pos="-0.095 0.1000053728 -0.2239244" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [192]" mesh="part_042" material="suction" pos="0.097 0.0530053728 -0.22392553" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [193]" mesh="part_042" material="suction" pos="0.049 0.0530053728 -0.22392553" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [194]" mesh="part_042" material="suction" pos="0.001 0.0530053728 -0.22392553" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [195]" mesh="part_042" material="suction" pos="-0.047 0.0530053728 -0.22392553" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [196]" mesh="part_042" material="suction" pos="-0.095 0.0530053728 -0.22392553" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [197]" mesh="part_042" material="suction" pos="0.049 -0.3819946269 -0.22393597" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [198]" mesh="part_042" material="suction" pos="0.001 -0.3819946269 -0.22393597" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [199]" mesh="part_042" material="suction" pos="-0.047 -0.3819946269 -0.22393597" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [200]" mesh="part_042" material="suction" pos="-0.095 -0.3819946269 -0.22393597" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [201]" mesh="part_042" material="suction" pos="0.097 -0.3349946269 -0.22393484" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [202]" mesh="part_042" material="suction" pos="0.049 -0.3349946269 -0.22393484" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [203]" mesh="part_042" material="suction" pos="0.001 -0.3349946269 -0.22393484" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [204]" mesh="part_042" material="suction" pos="-0.047 -0.3349946269 -0.22393484" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [205]" mesh="part_042" material="suction" pos="-0.095 -0.3349946269 -0.22393484" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [206]" mesh="part_042" material="suction" pos="0.097 -0.2879946269 -0.22393371" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [207]" mesh="part_042" material="suction" pos="0.049 -0.2879946269 -0.22393371" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [208]" mesh="part_042" material="suction" pos="0.001 -0.2879946269 -0.22393371" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [209]" mesh="part_042" material="suction" pos="-0.047 -0.2879946269 -0.22393371" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [210]" mesh="part_042" material="suction" pos="-0.095 -0.2879946269 -0.22393371" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [211]" mesh="part_042" material="suction" pos="0.097 -0.2409946269 -0.22393258" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [212]" mesh="part_042" material="suction" pos="0.049 -0.2409946269 -0.22393258" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [213]" mesh="part_042" material="suction" pos="0.001 -0.2409946269 -0.22393258" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [214]" mesh="part_042" material="suction" pos="-0.047 -0.2409946269 -0.22393258" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [215]" mesh="part_042" material="suction" pos="-0.095 -0.2409946269 -0.22393258" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [216]" mesh="part_042" material="suction" pos="0.097 -0.1939946269 -0.22393146" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [217]" mesh="part_042" material="suction" pos="0.049 -0.1939946269 -0.22393146" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [218]" mesh="part_042" material="suction" pos="0.001 -0.1939946269 -0.22393146" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [219]" mesh="part_042" material="suction" pos="-0.047 -0.1939946269 -0.22393146" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [220]" mesh="part_042" material="suction" pos="-0.095 -0.1939946269 -0.22393146" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [221]" mesh="part_042" material="suction" pos="0.097 -0.1469946269 -0.22393033" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [222]" mesh="part_042" material="suction" pos="0.049 -0.1469946269 -0.22393033" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [223]" mesh="part_042" material="suction" pos="0.001 -0.1469946269 -0.22393033" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [224]" mesh="part_042" material="suction" pos="-0.047 -0.1469946269 -0.22393033" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [225]" mesh="part_042" material="suction" pos="-0.095 -0.1469946269 -0.22393033" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [226]" mesh="part_042" material="suction" pos="0.097 -0.0999946269 -0.2239292" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [227]" mesh="part_042" material="suction" pos="0.049 -0.0999946269 -0.2239292" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [228]" mesh="part_042" material="suction" pos="0.001 -0.0999946269 -0.2239292" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [229]" mesh="part_042" material="suction" pos="-0.047 -0.0999946269 -0.2239292" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [230]" mesh="part_042" material="suction" pos="-0.095 -0.0999946269 -0.2239292" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [231]" mesh="part_042" material="suction" pos="0.097 -0.0529946272 -0.22392807" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [232]" mesh="part_042" material="suction" pos="0.049 -0.0529946272 -0.22392807" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [233]" mesh="part_042" material="suction" pos="0.001 -0.0529946272 -0.22392807" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [234]" mesh="part_042" material="suction" pos="-0.047 -0.0529946272 -0.22392807" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [235]" mesh="part_042" material="suction" pos="-0.095 -0.0529946272 -0.22392807" xyaxes="-0.651835875 0.758360068 1.81956684e-05 -0.758360068 -0.651835875 -1.56397863e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [236]" mesh="part_042" material="suction" pos="-0.047 0.0000053728 -0.2239268" xyaxes="-0.433110368 0.901340895 2.16262706e-05 -0.901340895 -0.433110368 -1.03918085e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [237]" mesh="part_042" material="suction" pos="0.049 0.0000053728 -0.2239268" xyaxes="-0.433110368 0.901340895 2.16262706e-05 -0.901340895 -0.433110368 -1.03918085e-05" />
+                <geom type="mesh" name="M款单控吸盘吸嘴整体 [238]" mesh="part_042" material="suction" pos="0.097 0.0000053728 -0.2239268" xyaxes="-0.433110368 0.901340895 2.16262706e-05 -0.901340895 -0.433110368 -1.03918085e-05" />
+                <geom type="mesh" name="六角螺栓 M6x20 [239]" mesh="part_043" material="equipment" pos="0.1115 0.1690042691 -0.17792275" xyaxes="0 1 2.39934421e-05 -1 0 0" />
+                <geom type="mesh" name="相机保护罩 [240]" mesh="part_044" material="equipment" pos="0.001 0.4486287821 -0.20775217" xyaxes="-1 0 0 0 0.422640007 -0.906297647" />
+                <geom type="mesh" name="FM855-E1+FM815-E1模型 [241]" mesh="part_045" material="equipment" pos="0.0035 0.4343552171 -0.21855073" xyaxes="-1 0 0 0 0.906297647 0.422640007" />
+                <!-- 法兰测量点以 J6 局部坐标给出。逐轴点动测试读取它的世界位姿，
+                     与绕 CAD 轴线旋转后算出的法兰位置和朝向进行比较。 -->
+                <site name="p10_flange_center" pos="0 0.0000013398 -0.05583801" size=".003" group="4" />
+                <!-- 吸盘接触面（nozzle tip），与 p10_flange_center 同一局部系，
+                     z 偏移量 -0.226939 由临时诊断程序扫描 part_042（吸嘴网格）
+                     顶点的局部 z 极值量出，拖拽/规划改用这个点而不是法兰中心。 -->
+                <site name="p10_sucker_tip" pos="0 0.0000013398 -0.282777" size=".003" group="4" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <!-- 理想关节电机使用单位传动比，ctrl 的数值即轴侧力矩（N·m）。
+       IGES 给出了几何与轴线，实机行程、额定力矩和驱动参数需要单独标定。 -->
+  <actuator>
+    <motor name="J1_motor" joint="J1" />
+    <motor name="J2_motor" joint="J2" />
+    <motor name="J3_motor" joint="J3" />
+    <motor name="J4_motor" joint="J4" />
+    <motor name="J5_motor" joint="J5" />
+    <motor name="J6_motor" joint="J6" />
+  </actuator>
+</mujoco>

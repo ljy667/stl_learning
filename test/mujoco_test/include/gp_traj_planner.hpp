@@ -87,9 +87,16 @@ struct Options {
   // 笛卡尔目标（只有 planToPose 用得上）
   // ----------------------------------------------------------
 
-  /// 末端位姿因子的 σ。越小越硬。
+  /// 末端位姿因子里**平移分量**的 σ。越小越硬。
   /// 太大 → 到不了目标；太小 → 和 GP 先验打架，可能震荡。
   double goal_pose_sigma = 1e-2;
+
+  /// 末端位姿因子里**旋转分量**的 σ（残差向量前 3 维，见
+  /// GaussianPriorWorkspacePose.h 的 des_pose_.logmap 和 Pose3::ChartAtOrigin::Local，
+  /// 旋转在前、平移在后）。默认与 goal_pose_sigma 相同，即保持现在的硬约束。
+  /// 调大能让姿态变"软"：末端只需到位置，朝向可以被 GP 平滑先验 / 避障因子
+  /// 推着偏离目标姿态——拖拽场景用它换取绕开障碍物的自由度。
+  double goal_rot_sigma = 1e-2;
 
   /// 终点关节角先验的 σ（IK 给的初值只是兜底，允许优化器微调）
   double goal_q_prior_sigma = 0.1;
@@ -161,12 +168,21 @@ struct Options {
   /// 参考值 1e-2（与位姿因子同级）
   double obs_sigma = 1e-2;
 
-  /// 安全裕度（米）。实际阈值 = 球半径 + 这个值
-  double obs_eps = 0.02;
+  /// 安全裕度（米）。实际阈值 = 球半径 + 这个值。
+  /// 论文里 PR2 级机械臂用 ε = 0.08 m，这里取 0.05：验收要求 5 mm 硬间隙，
+  /// ε 太小时安全带只有 1.5 cm，而 SDF 是 5 cm 体素、插值误差本身就在厘米量级，
+  /// 梯度信号会很嘈杂，规划器几乎收不到"提前躲开"的推力。
+  double obs_eps = 0.05;
 
-  /// 是否在相邻支撑点之间再加一个四元插值因子。
+  /// 是否在相邻支撑点之间再加四元插值因子。
   /// 能防住「两点都安全、中间穿过去」，代价是 linearize 时间约翻倍
   bool use_interp_obstacle = false;
+
+  /// 每个支撑点区间内插入几个插值碰撞点。论文用 nip = 5~9（11 个支撑点覆盖
+  /// 整条轨迹），我们支撑点本来就更密（24~31 个），取 2 个（τ = dt/3、2dt/3）
+  /// 把有效碰撞分辨率提高约 3 倍，已经是论文量级的一半左右，开销可控。
+  /// 只在 use_interp_obstacle 为真时有效。
+  int obs_interp_count = 2;
 
   /// 判定「到达目标」的阈值
   double goal_accept_pos = 1e-3;    ///< 位置误差（米）
@@ -423,6 +439,14 @@ inline gtsam::Vector solveIKStepped(const gpmp2::ArmModel& arm_model,
  *
  * @param arm_model 非空时才启用「末端位姿因子」（需要 FK）
  * @param goal_pose 非空时才启用「末端位姿因子」
+ * @param init_bias   非空时叠加到直线初值上，用来打破障碍物正好卡在起止点
+ *                    连线中间时的左右/上下对称——纯直线初值对称障碍物时，
+ *                    LM 没有任何「该往哪边绕」的下降方向，容易卡在一个仍
+ *                    穿透的局部解上（见 planToPose 调用处的重试逻辑）。
+ * @param warm_start  非空时直接用它的 q/v 做初值（支撑点数需匹配），忽略
+ *                    上面的直线插值和 init_bias——用于避障代价松紧迭代：
+ *                    先用很软的 obs_eps/obs_sigma 求一次粗解，再拿这个粗解
+ *                    当种子，换回正常代价收紧成贴着安全边界的精确解。
  *
  * 两者都为空 = 纯关节空间规划（原来的 plan 行为）。
  */
@@ -431,7 +455,9 @@ inline Trajectory planImpl(const gtsam::Vector& q_start,
                            const gtsam::Matrix& pos_limits,
                            const gpmp2::ArmModel* arm_model,
                            const gtsam::Pose3* goal_pose,
-                           const Options& opt) {
+                           const Options& opt,
+                           const gtsam::Vector* init_bias = nullptr,
+                           const Trajectory* warm_start = nullptr) {
   using namespace gtsam;
 
   Trajectory traj;
@@ -464,9 +490,20 @@ inline Trajectory planImpl(const gtsam::Vector& q_start,
   const Vector zero = Vector::Zero(dof);
   const Vector avg_vel = (q_goal - q_start) / T;   // 正确量纲：位移/总时长
 
+  const bool use_warm_start = warm_start && static_cast<int>(warm_start->q.size()) == N + 1 &&
+                             static_cast<int>(warm_start->v.size()) == N + 1;
   for (int i = 0; i <= N; ++i) {
+    if (use_warm_start) {
+      init.insert(Symbol('x', i), Vector(warm_start->q[i]));
+      init.insert(Symbol('v', i), Vector(warm_start->v[i]));
+      continue;
+    }
     const double u = static_cast<double>(i) / static_cast<double>(N);
-    init.insert(Symbol('x', i), Vector(q_start + u * (q_goal - q_start)));
+    Vector qi = q_start + u * (q_goal - q_start);
+    // sin(pi*u)：两端为零（不冲击端点硬先验），中点最大——人为把直线
+    // 掰弯一点，让优化器从一个已经不对称的构型出发。
+    if (init_bias) qi += std::sin(M_PI * u) * (*init_bias);
+    init.insert(Symbol('x', i), Vector(qi));
     init.insert(Symbol('v', i), Vector(avg_vel));
   }
 
@@ -509,15 +546,27 @@ inline Trajectory planImpl(const gtsam::Vector& q_start,
         // 笛卡尔模式：终点关节角用松先验兜底 + 末端位姿因子作为真正目标。
         // 这一步就是「方案 B」的核心 —— 不需要先精确 IK 再规划，
         // 位姿误差直接作为因子进入同一个优化问题。
-        graph.add(PriorFactor<Vector>(kx, Vector(q_goal), conf_prior_loose));
+        //
+        // 这个关节角先验只在**不避障**时才加。P10 是刚好 6 轴、非冗余臂，
+        // 末端位姿因子本身已经把终点唯一钉死（直到 goal_pose_sigma 允许的
+        // 那点误差裕量），这个先验的作用只是在数值上「选中」IK 给出的那个
+        // 分支、防止病态。一旦避障因子介入，它就变成「拉着终点往 IK 没考虑
+        // 障碍物时选的那个构型跑」，和避障因子对着干——有多少裕量就有多少
+        // 被这个先验占掉，等于白白削弱避障。所以 use_obs 时直接不加这条。
+        if (!use_obs) graph.add(PriorFactor<Vector>(kx, Vector(q_goal), conf_prior_loose));
+        // 残差顺序是 [旋转(3), 平移(3)]（Pose3::ChartAtOrigin::Local），
+        // 两个分量分开配 σ，才能让姿态单独变软而不影响位置精度。
+        Vector6 goal_pose_sigmas;
+        goal_pose_sigmas.head<3>().setConstant(opt.goal_rot_sigma);
+        goal_pose_sigmas.tail<3>().setConstant(opt.goal_pose_sigma);
         graph.add(gpmp2::GaussianPriorWorkspacePoseArm(
             kx, *arm_model, dof - 1, *goal_pose,
-            noiseModel::Isotropic::Sigma(6, opt.goal_pose_sigma)));
+            noiseModel::Diagonal::Sigmas(goal_pose_sigmas)));
       } else {
         graph.add(PriorFactor<Vector>(kx, Vector(q_goal), conf_prior));
       }
       graph.add(PriorFactor<Vector>(kv, zero, vel_prior));
-    }
+    }                                   
 
     // --- 关节限位：每个支撑点一个一元因子 ---
     if (opt.enforce_pos_limits) {
@@ -536,11 +585,16 @@ inline Trajectory planImpl(const gtsam::Vector& q_start,
           Symbol('x', i - 1), Symbol('v', i - 1), kx, kv, dt, traj.Qc));
 
       // --- 避障：相邻支撑点之间插值检查 ---
-      // 支撑点都安全不代表中间安全（细柱子可以从两点之间穿过去）
+      // 支撑点都安全不代表中间安全（细柱子可以从两点之间穿过去）。
+      // 按 obs_interp_count 在区间内均匀插点（论文 nip），每个点一个四元因子。
       if (use_obs && opt.use_interp_obstacle) {
-        graph.add(coll::ObstacleSdfFactorGPArm(
-            Symbol('x', i - 1), Symbol('v', i - 1), kx, kv,
-            *arm_model, *opt.sdf, opt.obs_eps, obs_model, traj.Qc, dt));
+        const int nip = std::max(1, opt.obs_interp_count);
+        for (int k = 1; k <= nip; ++k) {
+          graph.add(coll::ObstacleSdfFactorGPArm(
+              Symbol('x', i - 1), Symbol('v', i - 1), kx, kv,
+              *arm_model, *opt.sdf, opt.obs_eps, obs_model, traj.Qc, dt,
+              dt * static_cast<double>(k) / static_cast<double>(nip + 1)));
+        }
       }
     }
   }
@@ -664,16 +718,29 @@ inline Trajectory planWithObstacle(const gtsam::Vector& q_start,
  * @param pos_limits dof×2 位置限位
  * @param arm_model  机器人模型（提供 FK），必须活得比返回的轨迹久
  * @param opt        参数
+ * @param init_bias  见 planImpl 同名参数：非空时打破直线初值的对称性，
+ *                  用于避障重试（调用方发现障碍物正好卡在直线路径中间时传入）
+ * @param warm_start 见 planImpl 同名参数：非空时忽略 init_bias，直接用这条
+ *                  轨迹的 q/v 做初值——用于避障代价松紧迭代的「紧」阶段，
+ *                  拿「松」阶段的粗解当种子
+ * @param ik_seed    非空时只影响 IK 从哪个构型出发解（不影响轨迹起点仍是
+ *                  q_start）——同一个目标位姿，IK 分步行走的种子不同，可能
+ *                  收敛到不同的肘部/腕部分支。终点构型本身被障碍物卡住时，
+ *                  换分支比在同一分支里调初值更有效。缺省（nullptr）等价于
+ *                  用 q_start 当种子，和原来行为一致。
  */
 inline Trajectory planToPose(const gtsam::Vector& q_start,
                              const gtsam::Pose3& goal_pose,
                              const gtsam::Matrix& pos_limits,
                              const gpmp2::ArmModel& arm_model,
-                             const Options& opt = Options()) {
+                             const Options& opt = Options(),
+                             const gtsam::Vector* init_bias = nullptr,
+                             const Trajectory* warm_start = nullptr,
+                             const gtsam::Vector* ik_seed = nullptr) {
   // ① IK 求终点关节角（分步，避开腕部奇异导致的冗余漂移）
   double ik_pos = 0.0, ik_rot = 0.0;
   gtsam::Vector q_goal =
-      solveIKStepped(arm_model, goal_pose, q_start, opt, &ik_pos, &ik_rot,
+      solveIKStepped(arm_model, goal_pose, ik_seed ? *ik_seed : q_start, opt, &ik_pos, &ik_rot,
                      0.05, &pos_limits);
 
   // ② + ③ GP 图优化（末端位姿因子叠加在终点上）
@@ -692,7 +759,8 @@ inline Trajectory planToPose(const gtsam::Vector& q_start,
       cart_opt.total_time = std::min(t_need, opt.cart_max_time);
   }
 
-  Trajectory traj = planImpl(q_start, q_goal, pos_limits, &arm_model, &goal_pose, cart_opt);
+  Trajectory traj =
+      planImpl(q_start, q_goal, pos_limits, &arm_model, &goal_pose, cart_opt, init_bias, warm_start);
 
   // 把 IK 阶段的结果也记下来，方便对比「IK 单独做」和「GP 一起做」
   traj.ik_pos_err = ik_pos;

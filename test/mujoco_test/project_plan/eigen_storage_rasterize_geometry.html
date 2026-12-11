@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eigen 存储序与 SDF rasterize 几何理解（再扩充版）</title>
+<style>
+  :root {
+    --page: #f7f9fc; --card: #ffffff; --muted: #eef2f7; --border: #d7dee8;
+    --text: #243145; --sub: #5f7085;
+    --blue: #3b82c4; --blue-bg: #eaf3fb; --blue-bd: #b9d7ef; --blue-tx: #1c5c94;
+    --teal: #2f9c93; --teal-bg: #e7f6f4; --teal-bd: #b3ded9; --teal-tx: #1d6e68;
+    --green: #2f9e6e; --green-bg: #eaf7f0; --green-bd: #b8e2cd; --green-tx: #1e7049;
+    --red: #d15a5a; --red-bg: #fdeeee; --red-bd: #f0bdbd; --red-tx: #a33a3a;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:0; background:var(--page); color:var(--text);
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+         font-size:15px; line-height:1.75; }
+  .wrap { max-width:900px; margin:0 auto; padding:36px 28px 70px; }
+  header { border-bottom:2px solid var(--border); padding-bottom:20px; margin-bottom:34px; }
+  h1 { font-size:26px; font-weight:600; margin:0 0 8px; }
+  .meta { color:var(--sub); font-size:13px; }
+  section { background:var(--card); border:1px solid var(--border); border-radius:12px;
+            padding:26px 30px; margin-bottom:26px; }
+  h2 { font-size:20px; font-weight:600; margin:0 0 18px; padding-bottom:10px;
+       border-bottom:1px solid var(--border); }
+  h3 { font-size:16px; font-weight:600; margin:24px 0 10px; }
+  p { margin:10px 0; }
+  code { font-family:Consolas,"Courier New",monospace; background:var(--muted);
+         padding:1px 5px; border-radius:4px; font-size:13px; color:#8a3b5c; }
+  pre { background:var(--muted); border:1px solid var(--border); border-radius:8px;
+        padding:14px 18px; overflow-x:auto; margin:14px 0; line-height:1.6; }
+  pre code { background:none; padding:0; color:var(--text); font-size:13px; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th,td { border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top; }
+  th { background:var(--muted); font-weight:600; }
+  .note { background:#f0f7fd; border-left:4px solid var(--blue); padding:12px 16px;
+          border-radius:0 8px 8px 0; margin:16px 0; }
+  .warn { background:#fdf3f3; border-left:4px solid var(--red); padding:12px 16px;
+          border-radius:0 8px 8px 0; margin:16px 0; }
+  .fig { margin:20px 0; text-align:center; }
+  .fig svg { max-width:100%; height:auto; }
+  .cap { font-size:12px; color:var(--sub); margin-top:6px; text-align:center; }
+  .th { font-size:14px; font-weight:500; fill:var(--text); }
+  .ts { font-size:12px; fill:var(--sub); }
+  .box { fill:#f2f5f9; stroke:var(--border); }
+  .arr { stroke:var(--sub); stroke-width:1.5; fill:none; marker-end:url(#arrowhead); }
+  .leader { stroke:#b8c4d2; stroke-width:0.5; stroke-dasharray:3 3; fill:none; }
+  .mono { font-family:Consolas,"Courier New",monospace; }
+  .cardblue { fill:var(--blue-bg); stroke:var(--blue-bd); }
+  .cardteal { fill:var(--teal-bg); stroke:var(--teal-bd); }
+  .cardgreen { fill:var(--green-bg); stroke:var(--green-bd); }
+  .cardred { fill:var(--red-bg); stroke:var(--red-bd); }
+  .tblue { fill:var(--blue-tx); } .stblue { fill:#4a6b8a; }
+  .tteal { fill:var(--teal-tx); } .stteal { fill:#41786f; }
+  .tgreen { fill:var(--green-tx); } .stgreen { fill:#3e7d59; }
+  .tred { fill:var(--red-tx); } .stred { fill:#99504f; }
+  .s1 { fill:var(--blue); } .s2 { fill:var(--teal); }
+  footer { color:var(--sub); font-size:12px; text-align:center; margin-top:30px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5f7085" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#d7dee8"/>
+    </pattern>
+    <pattern id="grid2" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#d7dee8"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div class="wrap">
+<header>
+  <h1>Eigen 存储序与 SDF rasterize 几何理解</h1>
+  <div class="meta">整理 / 扩充：2026-12-05 · 来源：p10 工作站 SDF 碰撞检测链路代码解读 · 本次新增 ⑥ 章（Box::Distance 的有符号距离公式）· 离线页面，无外部资源</div>
+</header>
+
+<section>
+<h2>① 行主序与列主序的区别</h2>
+<p><strong>一句话：行主序和列主序描述的是"二维矩阵摊平成一维内存时，哪个方向是连续的"。</strong>矩阵的数值不变，变的只是元素在内存里的先后顺序。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 265" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>行主序与列主序的内存排列</title>
+<text class="th" x="40" y="28" style="font-size:15px">同一个矩阵，两种内存排列</text>
+<text class="ts" x="40" y="55">数学表示 A（3×2）</text>
+<rect class="box" x="40" y="65" width="150" height="105" rx="8" stroke-width="0.5"/>
+<rect class="box" x="58" y="75" width="52" height="27" rx="4" stroke-width="0.5"/>
+<text class="th" x="84" y="89" text-anchor="middle" dominant-baseline="central">1</text>
+<rect class="box" x="120" y="75" width="52" height="27" rx="4" stroke-width="0.5"/>
+<text class="th" x="146" y="89" text-anchor="middle" dominant-baseline="central">2</text>
+<rect class="box" x="58" y="104" width="52" height="27" rx="4" stroke-width="0.5"/>
+<text class="th" x="84" y="118" text-anchor="middle" dominant-baseline="central">3</text>
+<rect class="box" x="120" y="104" width="52" height="27" rx="4" stroke-width="0.5"/>
+<text class="th" x="146" y="118" text-anchor="middle" dominant-baseline="central">4</text>
+<rect class="box" x="58" y="133" width="52" height="27" rx="4" stroke-width="0.5"/>
+<text class="th" x="84" y="147" text-anchor="middle" dominant-baseline="central">5</text>
+<rect class="box" x="120" y="133" width="52" height="27" rx="4" stroke-width="0.5"/>
+<text class="th" x="146" y="147" text-anchor="middle" dominant-baseline="central">6</text>
+<text class="ts" x="215" y="55">行主序 RowMajor</text>
+<rect class="s1" fill-opacity="0.18" x="215" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="229" y="89" text-anchor="middle" dominant-baseline="central">1</text>
+<rect class="s1" fill-opacity="0.18" x="247" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="261" y="89" text-anchor="middle" dominant-baseline="central">2</text>
+<rect class="s1" fill-opacity="0.18" x="279" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="293" y="89" text-anchor="middle" dominant-baseline="central">3</text>
+<rect class="s1" fill-opacity="0.18" x="311" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="325" y="89" text-anchor="middle" dominant-baseline="central">4</text>
+<rect class="s1" fill-opacity="0.18" x="343" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="357" y="89" text-anchor="middle" dominant-baseline="central">5</text>
+<rect class="s1" fill-opacity="0.18" x="375" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="389" y="89" text-anchor="middle" dominant-baseline="central">6</text>
+<text class="ts" x="229" y="116" text-anchor="middle">0,0</text><text class="ts" x="261" y="116" text-anchor="middle">0,1</text>
+<text class="ts" x="293" y="116" text-anchor="middle">1,0</text><text class="ts" x="325" y="116" text-anchor="middle">1,1</text>
+<text class="ts" x="357" y="116" text-anchor="middle">2,0</text><text class="ts" x="389" y="116" text-anchor="middle">2,1</text>
+<text class="ts" x="229" y="136" text-anchor="middle">0</text><text class="ts" x="261" y="136" text-anchor="middle">1</text>
+<text class="ts" x="293" y="136" text-anchor="middle">2</text><text class="ts" x="325" y="136" text-anchor="middle">3</text>
+<text class="ts" x="357" y="136" text-anchor="middle">4</text><text class="ts" x="389" y="136" text-anchor="middle">5</text>
+<text class="ts" x="215" y="160">idx = i × 列数 + j</text>
+<text class="ts" x="440" y="55">列主序 ColMajor</text>
+<rect class="s2" fill-opacity="0.18" x="440" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="454" y="89" text-anchor="middle" dominant-baseline="central">1</text>
+<rect class="s2" fill-opacity="0.18" x="472" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="486" y="89" text-anchor="middle" dominant-baseline="central">3</text>
+<rect class="s2" fill-opacity="0.18" x="504" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="518" y="89" text-anchor="middle" dominant-baseline="central">5</text>
+<rect class="s2" fill-opacity="0.18" x="536" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="550" y="89" text-anchor="middle" dominant-baseline="central">2</text>
+<rect class="s2" fill-opacity="0.18" x="568" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="582" y="89" text-anchor="middle" dominant-baseline="central">4</text>
+<rect class="s2" fill-opacity="0.18" x="600" y="75" width="28" height="28" rx="4"/>
+<text class="th" x="614" y="89" text-anchor="middle" dominant-baseline="central">6</text>
+<text class="ts" x="454" y="116" text-anchor="middle">0,0</text><text class="ts" x="486" y="116" text-anchor="middle">1,0</text>
+<text class="ts" x="518" y="116" text-anchor="middle">2,0</text><text class="ts" x="550" y="116" text-anchor="middle">0,1</text>
+<text class="ts" x="582" y="116" text-anchor="middle">1,1</text><text class="ts" x="614" y="116" text-anchor="middle">2,1</text>
+<text class="ts" x="454" y="136" text-anchor="middle">0</text><text class="ts" x="486" y="136" text-anchor="middle">1</text>
+<text class="ts" x="518" y="136" text-anchor="middle">2</text><text class="ts" x="550" y="136" text-anchor="middle">3</text>
+<text class="ts" x="582" y="136" text-anchor="middle">4</text><text class="ts" x="614" y="136" text-anchor="middle">5</text>
+<text class="ts" x="440" y="160">idx = j × 行数 + i</text>
+<rect class="box" x="40" y="190" width="600" height="55" rx="8" stroke-width="0.5"/>
+<text class="ts" x="55" y="211">内存顺序不同，矩阵的数值完全相同 —— 区别只在"哪个元素是连续的"</text>
+<text class="ts" x="55" y="232">Eigen 默认列主序；要行主序需 Eigen::Matrix&lt;T, R, C, Eigen::RowMajor&gt;</text>
+</svg>
+<div class="cap">图 1：同一个 3×2 矩阵在两种存储序下的内存序列</div>
+</div>
+
+<h3>索引公式</h3>
+<p>对 <code>m×n</code> 矩阵，元素 <code>A(i,j)</code> 的内存下标：</p>
+<ul>
+  <li><strong>行主序</strong>：<code>idx = i × n + j</code>，同一行的 j 相邻 → 一行一行地存</li>
+  <li><strong>列主序</strong>：<code>idx = j × m + i</code>，同一列的 i 相邻 → 一列一列地存</li>
+</ul>
+<p><strong>Eigen 默认是列主序</strong>（<code>Eigen::ColMajor</code>）。要显式用行主序得写 <code>Eigen::Matrix&lt;T, R, C, Eigen::RowMajor&gt;</code>。</p>
+
+<h3>三个实际影响</h3>
+<p><strong>1. <code>Eigen::Map</code> 解读外部数组时会转置（最容易踩的坑）</strong><br>
+<code>Map</code> 不做拷贝，直接把一段内存"解释"成矩阵。如果来源的存储序和 <code>Map</code> 声明的类型不一致，矩阵就被读成转置——不会报错，只会悄悄算错方向。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 343" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>MuJoCo xmat 的行主序映射陷阱</title>
+<text class="th" x="40" y="28" style="font-size:15px">同一段内存，两种解读：xmat 映射陷阱</text>
+<text class="ts" x="40" y="55">MuJoCo d-&gt;xmat：9 个 double，按行存</text>
+<rect class="box" x="40" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="54" y="79" text-anchor="middle" dominant-baseline="central">r00</text>
+<rect class="box" x="72" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="86" y="79" text-anchor="middle" dominant-baseline="central">r01</text>
+<rect class="box" x="104" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="118" y="79" text-anchor="middle" dominant-baseline="central">r02</text>
+<rect class="box" x="136" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="150" y="79" text-anchor="middle" dominant-baseline="central">r10</text>
+<rect class="box" x="168" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="182" y="79" text-anchor="middle" dominant-baseline="central">r11</text>
+<rect class="box" x="200" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="214" y="79" text-anchor="middle" dominant-baseline="central">r12</text>
+<rect class="box" x="232" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="246" y="79" text-anchor="middle" dominant-baseline="central">r20</text>
+<rect class="box" x="264" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="278" y="79" text-anchor="middle" dominant-baseline="central">r21</text>
+<rect class="box" x="296" y="65" width="28" height="28" rx="4" stroke-width="0.5"/><text class="ts" x="310" y="79" text-anchor="middle" dominant-baseline="central">r22</text>
+<text class="ts" x="54" y="107" text-anchor="middle">m0</text><text class="ts" x="86" y="107" text-anchor="middle">m1</text>
+<text class="ts" x="118" y="107" text-anchor="middle">m2</text><text class="ts" x="150" y="107" text-anchor="middle">m3</text>
+<text class="ts" x="182" y="107" text-anchor="middle">m4</text><text class="ts" x="214" y="107" text-anchor="middle">m5</text>
+<text class="ts" x="246" y="107" text-anchor="middle">m6</text><text class="ts" x="278" y="107" text-anchor="middle">m7</text>
+<text class="ts" x="310" y="107" text-anchor="middle">m8</text>
+<path class="arr" d="M130 114 L175 143" fill="none"/><path class="arr" d="M250 114 L495 143" fill="none"/>
+<rect class="cardgreen" x="40" y="145" width="280" height="130" rx="8" stroke-width="0.5"/>
+<text class="th tgreen" x="55" y="168">Map&lt;const Matrix3, RowMajor&gt;</text>
+<text class="ts stgreen" x="55" y="187">按行解读 → 得到正确的 R</text>
+<rect x="195" y="199" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="206" y="210" text-anchor="middle" dominant-baseline="central">r00</text>
+<rect x="218" y="199" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="229" y="210" text-anchor="middle" dominant-baseline="central">r01</text>
+<rect x="241" y="199" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="252" y="210" text-anchor="middle" dominant-baseline="central">r02</text>
+<rect x="195" y="222" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="206" y="233" text-anchor="middle" dominant-baseline="central">r10</text>
+<rect x="218" y="222" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="229" y="233" text-anchor="middle" dominant-baseline="central">r11</text>
+<rect x="241" y="222" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="252" y="233" text-anchor="middle" dominant-baseline="central">r12</text>
+<rect x="195" y="245" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="206" y="256" text-anchor="middle" dominant-baseline="central">r20</text>
+<rect x="218" y="245" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="229" y="256" text-anchor="middle" dominant-baseline="central">r21</text>
+<rect x="241" y="245" width="22" height="22" rx="3" fill="none" stroke="#b8e2cd" stroke-width="0.5"/><text class="ts tgreen" x="252" y="256" text-anchor="middle" dominant-baseline="central">r22</text>
+<rect class="cardred" x="350" y="145" width="290" height="130" rx="8" stroke-width="0.5"/>
+<text class="th tred" x="365" y="168">Map&lt;const Matrix3&gt;</text>
+<text class="ts stred" x="365" y="187">默认列主序 → 得到 Rᵀ（转置）</text>
+<rect x="535" y="199" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="546" y="210" text-anchor="middle" dominant-baseline="central">r00</text>
+<rect x="558" y="199" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="569" y="210" text-anchor="middle" dominant-baseline="central">r10</text>
+<rect x="581" y="199" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="592" y="210" text-anchor="middle" dominant-baseline="central">r20</text>
+<rect x="535" y="222" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="546" y="233" text-anchor="middle" dominant-baseline="central">r01</text>
+<rect x="558" y="222" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="569" y="233" text-anchor="middle" dominant-baseline="central">r11</text>
+<rect x="581" y="222" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="592" y="233" text-anchor="middle" dominant-baseline="central">r21</text>
+<rect x="535" y="245" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="546" y="256" text-anchor="middle" dominant-baseline="central">r02</text>
+<rect x="558" y="245" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="569" y="256" text-anchor="middle" dominant-baseline="central">r12</text>
+<rect x="581" y="245" width="22" height="22" rx="3" fill="none" stroke="#f0bdbd" stroke-width="0.5"/><text class="ts tred" x="592" y="256" text-anchor="middle" dominant-baseline="central">r22</text>
+<rect class="box" x="40" y="288" width="600" height="40" rx="8" stroke-width="0.5"/>
+<text class="ts" x="55" y="313">项目做法：collision_scene.cpp:24 — using Mat = Eigen::Matrix&lt;double,3,3,Eigen::RowMajor&gt;;</text>
+</svg>
+<div class="cap">图 2：MuJoCo 行主序 xmat 被默认列主序 Map 误读成转置</div>
+</div>
+
+<div class="warn"><strong>项目里的真实坑：</strong><code>include/coordinate_transform_notes.html:161</code> 明确记着——"不要写 <code>Eigen::Map&lt;gtsam::Matrix3&gt;(base_m)</code>，Eigen 默认列主序，会把行主序的 xmat 读成转置矩阵，方向反了"。<code>collision_scene.cpp:24</code> 专门定义 <code>using Mat = Eigen::Matrix&lt;double,3,3,Eigen::RowMajor&gt;;</code> 来避开它。</div>
+
+<p><strong>2. 遍历性能</strong>：按存储方向遍历是顺序内存访问，缓存友好；Eigen 对 <code>ColMajor</code> 矩阵做列方向运算最快，对 <code>RowMajor</code> 做行方向运算最快。</p>
+<p><strong>3. 跨库对接</strong>：C/C++ 数组、MuJoCo 的 <code>xmat</code>、OpenCV 的 <code>Mat</code> 都是行主序；Fortran、BLAS 原生、Eigen 默认是列主序。</p>
+<p><strong>向量没有这个问题</strong>：<code>Eigen::Vector3d</code> 是 3×1 的列向量，只有一列，"行/列主序"对一维数据没有区别。这就是项目里可以直接写 <code>Eigen::Map&lt;const gtsam::Vector3&gt;(data-&gt;geom_xpos + 3*g)</code> 的原因。</p>
+
+<table>
+<tr><th>场景</th><th>做法</th></tr>
+<tr><td>自己 new 的 Eigen 矩阵，纯 Eigen 运算</td><td>用默认列主序，不用管</td></tr>
+<tr><td>要 Map 外部行主序数组（MuJoCo xmat、C 二维数组）</td><td>声明 RowMajor 的 Map 类型</td></tr>
+<tr><td>要和 OpenCV / BLAS 大量互转</td><td>统一成对方的主序，避免反复转置</td></tr>
+<tr><td>只是读向量 / 位置</td><td>不用管</td></tr>
+</table>
+</section>
+
+<section>
+<h2>② rasterize 函数逐行拆解</h2>
+<p>这段代码整体只做一件事：<strong>把这一个箱子的距离信息"烘焙"进整张 SDF 网格</strong>。</p>
+<pre><code>auto rasterize = [&amp;](const Box&amp; b) {
+  const Vec extent = b.rotation.cwiseAbs()*b.half + Vec::Constant(band);
+  const Eigen::Vector3i lo = ((b.center-extent-f-&gt;origin())/cell).array().floor().cast&lt;int&gt;();
+  const Eigen::Vector3i hi = ((b.center+extent-f-&gt;origin())/cell).array().ceil().cast&lt;int&gt;();
+  for (int z = std::max(0,lo.z()); z &lt;= std::min(f-&gt;nz()-1,hi.z()); ++z)
+    for (int y = std::max(0,lo.y()); y &lt;= std::min(f-&gt;ny()-1,hi.y()); ++y)
+      for (int x = std::max(0,lo.x()); x &lt;= std::min(f-&gt;nx()-1,hi.x()); ++x) {
+        double&amp; v = f-&gt;at(x,y,z);
+        v = std::min(v,b.Distance(f-&gt;cellCenter(x,y,z)));
+      }
+};</code></pre>
+
+<div class="fig">
+<svg viewBox="0 0 680 300" width="100%" role="img">
+<title>rasterize 中 extent 与 lo/hi 的计算</title>
+<text class="th" x="40" y="28" style="font-size:15px">前四行：把倾斜的箱子变成一组整数索引</text>
+<rect class="box" x="40" y="70" width="260" height="200" rx="8" stroke-width="0.5"/>
+<rect x="41" y="71" width="258" height="198" rx="8" fill="url(#grid)"/>
+<rect x="92" y="102" width="156" height="136" rx="4" fill="#3b82c4" fill-opacity="0.10" stroke="#3b82c4" stroke-width="1.5" stroke-dasharray="5 3"/>
+<rect x="125" y="140" width="94" height="60" transform="rotate(-25 172 170)" fill="#3b82c4" fill-opacity="0.45" stroke="#3b82c4" stroke-width="1.5"/>
+<text class="ts" x="176" y="174" text-anchor="middle">OBB</text>
+<text class="ts" x="88" y="240" text-anchor="end">lo</text>
+<text class="ts" x="252" y="98">hi</text>
+<text class="ts" x="40" y="290">虚线框 = |R|·half + band，只需遍历框内格点</text>
+<rect class="cardblue" x="325" y="70" width="315" height="60" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="340" y="91">第 1 行 · 影响范围半尺寸</text>
+<text class="th tblue mono" x="340" y="114">extent = |R|·half + band</text>
+<rect class="cardblue" x="325" y="145" width="315" height="60" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="340" y="166">第 2 行 · AABB 最小角 → 整数索引</text>
+<text class="th tblue mono" x="340" y="189">lo = floor((c−extent−origin)/cell)</text>
+<rect class="cardblue" x="325" y="220" width="315" height="60" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="340" y="241">第 3 行 · AABB 最大角 → 整数索引</text>
+<text class="th tblue mono" x="340" y="264">hi = ceil((c+extent−origin)/cell)</text>
+</svg>
+<div class="cap">图 3：extent 与 lo/hi 的计算</div>
+</div>
+
+<div class="fig">
+<svg viewBox="0 0 680 295" width="100%" role="img">
+<title>rasterize 的循环结构与写入语义</title>
+<rect class="cardblue" x="40" y="60" width="290" height="175" rx="8" stroke-width="0.5"/>
+<text class="th tblue" x="55" y="85">三重循环：x 在最内层</text>
+<text class="ts stblue mono" x="60" y="118">z: max(0,lo.z) … min(nz−1,hi.z)</text>
+<text class="ts stblue mono" x="75" y="148">y: max(0,lo.y) … min(ny−1,hi.y)</text>
+<text class="ts tblue mono" x="90" y="178">x: max(0,lo.x) … min(nx−1,hi.x)</text>
+<text class="ts stblue" x="55" y="215">max/min 是钳制，防止 AABB 越出场边界</text>
+<rect class="cardteal" x="350" y="60" width="290" height="175" rx="8" stroke-width="0.5"/>
+<text class="th tteal" x="365" y="85">写入：引用 + 取最小</text>
+<text class="ts stteal mono" x="380" y="118">double&amp; v = f-&gt;at(x,y,z)</text>
+<text class="ts stteal mono" x="380" y="148">d = b.Distance(cellCenter(x,y,z))</text>
+<text class="ts tteal mono" x="380" y="178">v = min(v, d) → 写回场里</text>
+<text class="ts stteal" x="365" y="215">v 的旧值来自地面或其他障碍</text>
+<rect class="box" x="40" y="250" width="600" height="30" rx="8" stroke-width="0.5"/>
+<text class="ts" x="55" y="269">内存 idx = (z·ny + y)·nx + x，x 连续 → 内层 x 正好是顺序访问，缓存友好</text>
+</svg>
+<div class="cap">图 4：循环顺序与写入语义</div>
+</div>
+
+<h3>逐行解释</h3>
+<table>
+<tr><th>代码</th><th>操作</th></tr>
+<tr><td><code>auto rasterize = [&amp;](const Box&amp; b)</code></td><td>定义 lambda；<code>[&amp;]</code> 按引用捕获外部变量（主要是场指针 f），否则对 f 的修改不生效</td></tr>
+<tr><td><code>extent = |R|·half + band</code></td><td>算"影响盒半尺寸"：斜箱子在世界各轴上的投影半宽 + 0.4 m 膨胀</td></tr>
+<tr><td><code>lo = floor((c−e−origin)/cell)</code></td><td>AABB 最小角的世界坐标 → 相对网格原点 → 除以格距 → 向下取整成整数索引</td></tr>
+<tr><td><code>hi = ceil((c+e−origin)/cell)</code></td><td>同上，最大角向上取整，保证完整包住</td></tr>
+<tr><td>三重循环 + max/min</td><td>遍历 lo..hi 内格点；钳制防止超出场边界时数组越界；x 最内层匹配内存布局</td></tr>
+<tr><td><code>double&amp; v = f-&gt;at(x,y,z)</code></td><td>取格点值的<strong>引用</strong>，不是拷贝。写成 <code>double v</code> 就改不回场里</td></tr>
+<tr><td><code>v = min(v, b.Distance(cellCenter))</code></td><td><code>cellCenter()</code> 把索引换回世界坐标，<code>Distance()</code> 算到斜箱的有符号距离，取 min 合并最近障碍</td></tr>
+</table>
+<div class="note">Eigen 细节：<code>.array()</code> 不能省——<code>Matrix</code> 表达式不支持逐元素 <code>floor()</code>，要切到 <code>Array</code> 表达式才行。</div>
+
+<h3>数值例子</h3>
+<p>箱子 <code>center=(1.0, 0, 0.5)</code>、<code>half=(0.3, 0.2, 0.4)</code>、无旋转，<code>origin=(-3.6,-3,-1)</code>、<code>cell=0.05</code>：</p>
+<table>
+<tr><th>步骤</th><th>结果</th></tr>
+<tr><td>extent</td><td>(0.7, 0.6, 0.8)</td></tr>
+<tr><td>lo = floor((c−e−o)/cell)</td><td>floor(78, 48, 14) = (78, 48, 14)</td></tr>
+<tr><td>hi = ceil((c+e−o)/cell)</td><td>ceil(106, 72, 46) = (106, 72, 46)</td></tr>
+<tr><td>循环格点数</td><td>29 × 25 × 33 = 23,925</td></tr>
+<tr><td>格点 (92,60,30) → 世界 (1.0,0,0.5)</td><td>正是箱子中心，q=(0,−0.2,−0.4)，d=−0.2；min(0.4,−0.2)=−0.2 写回</td></tr>
+<tr><td>格点 (106,60,30) → 世界 (1.7,0,0.5)</td><td>d=0.4，正好等于 band，min(0.4,0.4) 不变——截断边界</td></tr>
+</table>
+</section>
+
+<section>
+<h2>③ 每一步的几何理解</h2>
+<p>重点回答：<code>extent = b.rotation.cwiseAbs()*b.half + Vec::Constant(band)</code> 在几何上到底在做什么。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 320" width="100%" role="img">
+<title>OBB 的 center half rotation 三个参数</title>
+<defs><marker id="arrowhead2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5f7085" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text class="th" x="40" y="28" style="font-size:15px">先认清三个符号在几何上是什么</text>
+<line x1="50" y1="170" x2="320" y2="170" stroke="#5f7085" stroke-width="1.5" fill="none" marker-end="url(#arrowhead2)"/>
+<text class="ts" x="306" y="160">世界 x</text>
+<line x1="185" y1="280" x2="185" y2="70" stroke="#5f7085" stroke-width="1.5" fill="none" marker-end="url(#arrowhead2)"/>
+<text class="ts" x="192" y="66">世界 y</text>
+<polygon points="219.5,109.7 254.5,170.3 150.5,230.3 115.5,169.7" fill="#3b82c4" fill-opacity="0.30" stroke="#3b82c4" stroke-width="1.5"/>
+<line x1="185" y1="170" x2="237" y2="140" stroke="#2f9c93" stroke-width="2" fill="none" marker-end="url(#arrowhead2)"/>
+<text class="ts" x="243" y="136" fill="#1d6e68">局部 x</text>
+<line x1="185" y1="170" x2="167.5" y2="139.7" stroke="#2f9c93" stroke-width="2" fill="none" marker-end="url(#arrowhead2)"/>
+<text class="ts" x="130" y="130" fill="#1d6e68">局部 y</text>
+<text class="ts" x="212" y="148" fill="#1d6e68">hx = 2</text>
+<text class="ts" x="140" y="158" fill="#1d6e68">hy = 1</text>
+<circle cx="185" cy="170" r="4" fill="#243145"/>
+<text class="ts" x="194" y="186">center</text>
+<text class="ts" x="40" y="300">箱子在世界系里是斜的；half 沿箱子自身的轴量，不沿世界轴量</text>
+<rect class="cardblue" x="350" y="60" width="290" height="62" rx="8" stroke-width="0.5"/>
+<text class="th tblue" x="365" y="83">b.center</text><text class="ts stblue" x="365" y="104">箱子中心在世界系的位置</text>
+<rect class="cardblue" x="350" y="132" width="290" height="62" rx="8" stroke-width="0.5"/>
+<text class="th tblue" x="365" y="155">b.half</text><text class="ts stblue" x="365" y="176">自身坐标系里的半边长 (hx,hy,hz)</text>
+<rect class="cardblue" x="350" y="204" width="290" height="62" rx="8" stroke-width="0.5"/>
+<text class="th tblue" x="365" y="227">b.rotation = R</text><text class="ts stblue" x="365" y="248">自身轴相对世界轴转了多少</text>
+</svg>
+<div class="cap">图 5：OBB 三个参数的几何含义</div>
+</div>
+
+<h3>|R|·half 的几何含义</h3>
+<p><strong>目标</strong>：找出"哪些格点可能受这个箱子影响"。但箱子是斜的（OBB），格点网格是世界轴对齐的，所以要先把斜箱子换成世界轴对齐的包围盒——这就是 <code>extent</code> 的作用。</p>
+<p><code>R</code> 的每一列是箱子一根自身轴在世界系里的指向。要算箱子在世界 x 轴上有多宽，就把每根自身半轴投影到 x 轴：</p>
+<pre><code>世界 x 半宽 = hx·|R₀₀| + hy·|R₀₁| + hz·|R₀₂|</code></pre>
+<p>这正是 <code>|R|·half</code> 的第一个分量。<strong>为什么取绝对值</strong>：投影有正负，但"宽度"只关心长度；不取绝对值会让两根轴的贡献互相抵消，包围盒就包不住箱子了。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 320" width="100%" role="img">
+<title>旋转矩阵绝对值与半宽投影</title>
+<text class="th" x="40" y="28" style="font-size:15px">|R|·half 就是在量：箱子在世界 x 轴上有多宽</text>
+<line x1="45" y1="180" x2="320" y2="180" stroke="#5f7085" stroke-width="1.5" fill="none" marker-end="url(#arrowhead2)"/>
+<text class="ts" x="305" y="171">世界 x</text>
+<polygon points="199.3,105.4 239.3,174.6 100.7,254.6 60.7,185.4" fill="#3b82c4" fill-opacity="0.22" stroke="#3b82c4" stroke-width="1.5"/>
+<circle cx="150" cy="180" r="4" fill="#243145"/>
+<line x1="150" y1="180" x2="219.3" y2="140" stroke="#3b82c4" stroke-width="2.5" fill="none" marker-end="url(#arrowhead2)"/>
+<text class="ts" x="196" y="152" fill="#1c5c94">hx=2</text>
+<line x1="150" y1="180" x2="130" y2="145.4" stroke="#2f9c93" stroke-width="2.5" fill="none" marker-end="url(#arrowhead2)"/>
+<text class="ts" x="108" y="140" fill="#1d6e68">hy=1</text>
+<line x1="219.3" y1="140" x2="219.3" y2="208" stroke="#b8c4d2" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+<line x1="130" y1="145.4" x2="130" y2="208" stroke="#b8c4d2" stroke-width="1" stroke-dasharray="3 3" fill="none"/>
+<line x1="150" y1="185" x2="219.3" y2="185" stroke="#3b82c4" stroke-width="4" fill="none"/>
+<line x1="130" y1="185" x2="150" y2="185" stroke="#2f9c93" stroke-width="4" fill="none"/>
+<text class="ts" x="168" y="203" fill="#1c5c94">2·cos30°=1.732</text>
+<text class="ts" x="45" y="203" fill="#1d6e68">|cos120°|=0.5</text>
+<text class="ts" x="40" y="290">两条投影相加 = 世界 x 方向半宽 2.232 m</text>
+<rect class="cardblue" x="350" y="55" width="290" height="66" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="365" y="77">R 的第 1 行：自身轴在世界 x 上的分量</text>
+<text class="th tblue mono" x="365" y="101">|R| 第1行 = (|cos30°|, |sin30°|)</text>
+<rect class="cardblue" x="350" y="133" width="290" height="66" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="365" y="155">矩阵乘向量 = 逐轴投影求和</text>
+<text class="th tblue mono" x="365" y="179">2×0.866 + 1×0.5 = 2.232</text>
+<rect class="cardblue" x="350" y="211" width="290" height="66" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="365" y="233">三个分量分别给出 x / y / z 半宽</text>
+<text class="th tblue mono" x="365" y="257">extent = (2.232, 1.866, hz)</text>
+</svg>
+<div class="cap">图 6：cwiseAbs 投影的几何意义</div>
+</div>
+
+<h3>+ band 的几何含义</h3>
+<p><code>band = 0.40</code> 是截断半径。箱子表面的距离场影响范围只有 0.4 m（超过的部分对 hinge loss 无贡献），所以要把 AABB 各面向外扩 0.4 m，才是真正需要重算的格点范围。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 320" width="100%" role="img">
+<title>band 膨胀与 lo hi 索引的几何</title>
+<rect class="cardblue" x="40" y="60" width="290" height="220" rx="8" stroke-width="0.5"/>
+<rect x="80" y="100" width="210" height="140" rx="4" fill="#2f9c93" fill-opacity="0.08" stroke="#2f9c93" stroke-width="1.5" stroke-dasharray="6 3"/>
+<rect x="105" y="125" width="160" height="90" rx="4" fill="#3b82c4" fill-opacity="0.08" stroke="#3b82c4" stroke-width="1.5" stroke-dasharray="4 2"/>
+<polygon points="176,142 234,168 194,198 136,172" fill="#3b82c4" fill-opacity="0.35" stroke="#3b82c4" stroke-width="1.5"/>
+<text class="ts" x="170" y="172" text-anchor="middle">OBB</text>
+<text class="ts" x="290" y="130" text-anchor="end" fill="#1c5c94">|R|·half</text>
+<text class="ts" x="290" y="110" text-anchor="end" fill="#1d6e68">+ band</text>
+<text class="ts" x="86" y="228" fill="#1d6e68">lo = 最小角索引</text>
+<text class="ts" x="275" y="108" text-anchor="end" fill="#1d6e68">hi = 最大角索引</text>
+<rect class="cardblue" x="350" y="60" width="290" height="64" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="365" y="82">几何动作 1 · 膨胀</text>
+<text class="th tblue mono" x="365" y="106">extent = |R|·half + 0.40</text>
+<rect class="cardblue" x="350" y="134" width="290" height="64" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="365" y="156">几何动作 2 · 世界坐标换格点坐标</text>
+<text class="th tblue mono" x="365" y="180">(p − origin) / cell</text>
+<rect class="cardblue" x="350" y="208" width="290" height="64" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="365" y="230">几何动作 3 · 取整包住整框</text>
+<text class="th tblue mono" x="365" y="254">lo = floor · hi = ceil</text>
+<text class="ts" x="40" y="300">floor 向下、ceil 向上，保证外扩框内每个格点都被循环覆盖到</text>
+</svg>
+<div class="cap">图 7：band 膨胀与 lo/hi 的几何</div>
+</div>
+
+<h3>后面每一步的几何动作</h3>
+<table>
+<tr><th>代码</th><th>几何动作</th></tr>
+<tr><td><code>b.center ± extent</code></td><td>得到膨胀盒的最小角和最大角（世界坐标，米）</td></tr>
+<tr><td><code>− f-&gt;origin()</code></td><td>把世界坐标平移到以网格原点为基准</td></tr>
+<tr><td><code>/ cell</code></td><td>把米换算成"第几个格点"（连续值，如 78.4 格）</td></tr>
+<tr><td><code>floor / ceil</code></td><td>向下/向上取整，保证膨胀盒内每个格点都被覆盖</td></tr>
+<tr><td>三重循环 + 钳制</td><td>逐个访问盒内格点；钳制防止越界</td></tr>
+<tr><td><code>cellCenter(x,y,z)</code></td><td>反过来：从格点索引算出世界坐标（米）</td></tr>
+<tr><td><code>b.Distance(p)</code></td><td>算格点到斜箱子表面的有符号距离（外正内负）——真正用箱子原始几何的地方</td></tr>
+<tr><td><code>v = min(v, d)</code></td><td>保留更小值 → 合并成"到最近障碍的距离"</td></tr>
+</table>
+
+<div class="note"><strong>一句话总结</strong>：用便宜的 AABB（斜箱子的投影+膨胀）快速圈出"值得算"的格点，然后只在圈里对每个格点调用一次精确的 OBB 距离函数，把结果并入距离场。<code>extent</code> 负责"圈得准且圈得全"，<code>Distance</code> 负责"算得准"。宁可把框圈得稍大（取绝对值只会变大不会变小），也不能漏掉任何一个受影响的格点。</div>
+</section>
+
+<section>
+<h2>④ lo/hi：从世界坐标到格点索引的保守取整</h2>
+<p>上一章讲了 <code>extent</code> 怎么把斜箱子撑成带 0.4 m 余量的世界轴对齐盒。这一章专门展开接下来两行：把这个盒子从<strong>世界坐标（米）</strong>翻译成<strong>整数格点索引</strong>。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 330" width="100%" role="img">
+<title>lo hi 的 floor ceil 取整方向</title>
+<text class="th" x="40" y="28" style="font-size:15px">lo/hi 的取整方向：向外包，不向里切</text>
+<rect class="cardblue" x="40" y="45" width="600" height="52" rx="8" stroke-width="0.5"/>
+<text class="ts stblue" x="55" y="66">① b.center ± extent − origin　② ÷ cell　③ floor / ceil</text>
+<text class="th tblue mono" x="55" y="87">世界坐标（米） → 连续格数（如 76.8） → 整数索引（76 / 108）</text>
+<line x1="80" y1="150" x2="610" y2="150" stroke="#5f7085" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<rect x="93" y="138" width="486" height="24" rx="4" fill="#3b82c4" fill-opacity="0.14" stroke="#3b82c4" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="80" y="132" width="512" height="36" rx="4" fill="none" stroke="#2f9c93" stroke-width="1.5" stroke-dasharray="6 3"/>
+<line x1="80" y1="145" x2="80" y2="156" stroke="#5f7085" stroke-width="1"/>
+<line x1="96" y1="145" x2="96" y2="156" stroke="#5f7085" stroke-width="1"/>
+<line x1="112" y1="145" x2="112" y2="156" stroke="#5f7085" stroke-width="1"/>
+<line x1="560" y1="145" x2="560" y2="156" stroke="#5f7085" stroke-width="1"/>
+<line x1="576" y1="145" x2="576" y2="156" stroke="#5f7085" stroke-width="1"/>
+<line x1="592" y1="145" x2="592" y2="156" stroke="#5f7085" stroke-width="1"/>
+<text class="ts" x="80" y="185" text-anchor="middle">76</text>
+<text class="ts" x="96" y="185" text-anchor="middle">77</text>
+<text class="ts" x="112" y="185" text-anchor="middle">78</text>
+<text class="ts" x="336" y="185" text-anchor="middle">…</text>
+<text class="ts" x="560" y="185" text-anchor="middle">106</text>
+<text class="ts" x="576" y="185" text-anchor="middle">107</text>
+<text class="ts" x="592" y="185" text-anchor="middle">108</text>
+<text class="ts stblue" x="93" y="125" text-anchor="middle">76.8 → floor 76</text>
+<text class="ts stteal" x="579" y="125" text-anchor="middle">107.2 → ceil 108</text>
+<rect class="cardteal" x="40" y="215" width="290" height="84" rx="8" stroke-width="0.5"/>
+<text class="th tteal" x="55" y="238">保守取整</text>
+<text class="ts stteal" x="55" y="260">索引区间 [76, 108] 必定包住</text>
+<text class="ts stteal" x="55" y="282">真实区间 [0.24, 1.76] m</text>
+<rect class="cardred" x="350" y="215" width="290" height="84" rx="8" stroke-width="0.5"/>
+<text class="th tred" x="365" y="238">反着取整会漏</text>
+<text class="ts stred" x="365" y="260">lo=77、hi=107 会切掉边缘格点</text>
+<text class="ts stred" x="365" y="282">距离场边缘可能出现空洞</text>
+</svg>
+<div class="cap">图 8：floor / ceil 的取整方向与边缘包含关系</div>
+</div>
+
+<h3>三步换算</h3>
+<table>
+<tr><th>动作</th><th>代码</th><th>几何含义</th></tr>
+<tr><td>平移原点</td><td><code>b.center − extent − f-&gt;origin()</code></td><td>把坐标原点从世界原点搬到网格原点；格点索引天然以 origin 为 0 号点</td></tr>
+<tr><td>单位换算</td><td><code>(...) / cell</code></td><td>米 → 第几个格点的连续值；<code>0.05 m</code> 的格距下，3.84 m 变成 76.8 格</td></tr>
+<tr><td>离散取整</td><td><code>.floor()</code> / <code>.ceil()</code></td><td>lo 向下取整、hi 向上取整，把两端各向外扩一格，保证盒子内格点全被覆盖</td></tr>
+</table>
+
+<div class="note"><strong>为什么不能反着取整</strong>：若最小角用 <code>ceil</code>、最大角用 <code>floor</code>，区间就变成 <code>[77, 107]</code>，两端各切掉一格。膨胀盒最边缘的格点不会被遍历到，距离场边缘会出现"没写值"的空洞——规划器查到那里会读到旧值，是事故级隐患。宁可多算几个格点，也不能漏。</div>
+
+<div class="warn"><strong>Eigen 语法点</strong>：<code>((...)/cell)</code> 的结果是 <code>Eigen::Vector3d</code>（Matrix 表达式），而 Matrix 不支持逐元素 <code>floor()</code>。必须先 <code>.array()</code> 切到 Array 表达式，再 <code>floor()</code>、<code>.cast&lt;int&gt;()</code> 转成整数，赋给 <code>Eigen::Vector3i</code>。</div>
+</section>
+
+<section>
+<h2>⑤ 三重循环与逐格写入</h2>
+<p>这一章展开最后五行。它们做的事情可以概括成：<strong>在上一章算出的格点盒里，逐个格点问"这个点到当前箱子表面多远"，并把答案和场里已有的距离取较小值写回。</strong>这是在建场，不是在查询机器人。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 400" width="100%" role="img">
+<title>三重循环的嵌套与钳制</title>
+<text class="th" x="40" y="28" style="font-size:15px">三重循环：逐层缩小到单个格点</text>
+<rect class="cardblue" x="40" y="45" width="600" height="300" rx="16" stroke-width="0.5"/>
+<text class="th tblue" x="60" y="72">z 层</text>
+<text class="ts stblue mono" x="130" y="72">max(0,lo.z()) … min(nz−1,hi.z())</text>
+<rect class="cardteal" x="70" y="90" width="540" height="230" rx="12" stroke-width="0.5"/>
+<text class="th tteal" x="90" y="117">y 行</text>
+<text class="ts stteal mono" x="160" y="117">max(0,lo.y()) … min(ny−1,hi.y())</text>
+<rect class="cardblue" x="100" y="135" width="480" height="160" rx="12" stroke-width="0.5"/>
+<text class="th tblue" x="120" y="162">x 点</text>
+<text class="ts stblue mono" x="190" y="162">max(0,lo.x()) … min(nx−1,hi.x())</text>
+<rect class="box" x="130" y="185" width="420" height="85" rx="8" stroke-width="0.5"/>
+<text class="ts mono" x="150" y="212">double&amp; v = f-&gt;at(x,y,z);</text>
+<text class="ts mono" x="150" y="238">v = std::min(v, b.Distance(</text>
+<text class="ts mono" x="150" y="258">　　f-&gt;cellCenter(x,y,z)));</text>
+<text class="ts" x="40" y="370">钳制到 [0, n−1]；若区间完全在界外，下界大于上界，循环直接不执行</text>
+</svg>
+<div class="cap">图 9：z → y → x 的嵌套范围与有效索引钳制</div>
+</div>
+
+<p><code>lo/hi</code> 可能超出场边界（p10 布局调整后很容易），所以每层都用 <code>std::max(0, …)</code> 和 <code>std::min(n−1, …)</code> 取交集；<code>&lt;=</code> 表示两端都包含。如果盒子整体在界外，下界大于上界，这一层循环自然一次都不执行。</p>
+
+<p>顺序写成 z→y→x 不是随意的：<code>idx = (z·ny + y)·nx + x</code>（<code>sdf_field.hpp:176–181</code>）。x 是内存里连续的方向，放在最内层就是顺序访问，缓存友好；换成绩 y 最内层就会跳步。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 400" width="100%" role="img">
+<title>单次内层迭代的数据流</title>
+<text class="th" x="40" y="28" style="font-size:15px">一次内层迭代：取引用 → 算距离 → 取最小写回</text>
+<rect class="cardblue" x="180" y="50" width="320" height="56" rx="8" stroke-width="0.5"/>
+<text class="th tblue" x="340" y="70" text-anchor="middle" dominant-baseline="central">f-&gt;at(x,y,z)</text>
+<text class="ts stblue" x="340" y="88" text-anchor="middle" dominant-baseline="central">返回可写的 double&amp;</text>
+<line class="arr" x1="340" y1="106" x2="340" y2="126"/>
+<rect class="cardblue" x="180" y="130" width="320" height="56" rx="8" stroke-width="0.5"/>
+<text class="th tblue" x="340" y="150" text-anchor="middle" dominant-baseline="central">cellCenter(x,y,z)</text>
+<text class="ts stblue" x="340" y="168" text-anchor="middle" dominant-baseline="central">origin + index × cell</text>
+<line class="arr" x1="340" y1="186" x2="340" y2="206"/>
+<rect class="cardblue" x="180" y="210" width="320" height="56" rx="8" stroke-width="0.5"/>
+<text class="th tblue" x="340" y="230" text-anchor="middle" dominant-baseline="central">b.Distance(p)</text>
+<text class="ts stblue" x="340" y="248" text-anchor="middle" dominant-baseline="central">有符号距离：外正内负</text>
+<line class="arr" x1="340" y1="266" x2="340" y2="286"/>
+<rect class="cardteal" x="180" y="290" width="320" height="56" rx="8" stroke-width="0.5"/>
+<text class="th tteal" x="340" y="310" text-anchor="middle" dominant-baseline="central">std::min(v, d)</text>
+<text class="ts stteal" x="340" y="328" text-anchor="middle" dominant-baseline="central">写回最近障碍距离</text>
+<text class="ts" x="40" y="375">idx = (z·ny + y)·nx + x：x 最内层 → 相邻格点在内存里连续</text>
+</svg>
+<div class="cap">图 10：单个格点上的取引用、算距离与合并写入</div>
+</div>
+
+<h3>逐行语义</h3>
+<table>
+<tr><th>代码</th><th>语义</th></tr>
+<tr><td><code>for z / for y / for x</code></td><td>遍历钳制后的格点盒；上下界都包含，界外区间直接跳过</td></tr>
+<tr><td><code>double&amp; v = f-&gt;at(x,y,z)</code></td><td>取 <code>data_[(z·ny+y)·nx+x]</code> 的<strong>引用</strong>。写成 <code>double v</code> 就是拷贝，改了不会写回场里</td></tr>
+<tr><td><code>f-&gt;cellCenter(x,y,z)</code></td><td>返回 <code>origin + index × cell</code>，是<strong>格点坐标</strong>（名字叫 center，但不是机器人球心）</td></tr>
+<tr><td><code>b.Distance(p)</code></td><td>点到 OBB 的有符号距离：箱外为正、箱内为负</td></tr>
+<tr><td><code>v = std::min(v, d)</code></td><td>可能已有地面、固定设备或其他箱子写过的距离；取 min 才得到"到最近障碍的距离"</td></tr>
+</table>
+
+<pre><code>Box::Distance 的实现（collision_scene.cpp:30–33）
+q = |Rᵀ(p − center)| − half
+d = ‖max(q, 0)‖ + min(0, max(q))</code></pre>
+
+<h3>为什么只遍历局部就够</h3>
+<p>地面层（<code>L581–583</code>）已把全场每格初始化为 <code>min(0.40, z − z_ground)</code>。膨胀盒包含了"距离 ≤ 0.40 m 的所有格点"；盒外的格点到这个箱子的真实距离必然大于 0.40 m，而 <code>min(0.40, 大于0.40)</code> 不会改变原值，所以跳过是等价的。</p>
+<p>避障残差阈值只有 <code>r + eps ≈ 0.145 m</code>（球半径上限 0.125 m + <code>eps = 0.02 m</code>），验收端 <code>r + kClearance</code> 也在 0.13 m 以内。0.40 m 留了近 3 倍裕度，还覆盖了三线性插值需要的 8 邻域；换算成格距就是向外 8 格。</p>
+
+<div class="note"><strong>关键区分</strong>：这段代码<strong>不认识机械臂</strong>，它只把环境障碍的距离烘焙进场里。机器人约 440 个球心是后续规划时通过 <code>query()</code> 查询这张场的——一个是"建场"，一个是"查询"，两类采样点完全不同。</div>
+</section>
+
+<section>
+<h2>⑥ Box::Distance：为什么返回式写成 A + B</h2>
+<p>上一章用到的 <code>b.Distance(p)</code> 是点到有向包围盒（OBB）的<strong>有符号距离</strong>闭式公式：箱外为正、箱内为负。代码在 <code>collision_scene.cpp:37–40</code>（15:53 只补了中文注释，函数本体没变）：</p>
+
+<pre><code>struct Box {
+  Vec center, half;
+  Mat rotation;
+  double Distance(const Vec&amp; p) const {
+    const Vec q = (rotation.transpose() * (p - center)).cwiseAbs() - half;
+    return q.cwiseMax(0).norm() + std::min(0.0, q.maxCoeff());
+  }
+};</code></pre>
+
+<p><strong>核心答案：这两项是互斥的分段函数，用"相加"代替 <code>if/else</code>。</strong> 箱外时第一项非零、第二项为 0；箱内时第一项为 0、第二项非零。永远只有一个在起作用，所以相加等价于条件选择。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 400" width="100%" role="img">
+<title>Distance 两项的分工与互斥</title>
+<text class="th" x="40" y="28" style="font-size:15px">q 拆成两路，A 与 B 永不同时非零</text>
+<rect class="box" x="40" y="45" width="150" height="56" rx="10" stroke-width="0.5"/>
+<text class="th" x="115" y="65" text-anchor="middle" dominant-baseline="central">q = |u| − half</text>
+<text class="ts" x="115" y="84" text-anchor="middle" dominant-baseline="central">逐轴超出量</text>
+<line class="arr" x1="190" y1="65" x2="255" y2="48"/>
+<line class="arr" x1="190" y1="82" x2="255" y2="128"/>
+<rect class="cardblue" x="255" y="20" width="215" height="56" rx="10" stroke-width="0.5"/>
+<text class="th tblue" x="362" y="40" text-anchor="middle" dominant-baseline="central">A = ‖max(q, 0)‖</text>
+<text class="ts stblue" x="362" y="59" text-anchor="middle" dominant-baseline="central">箱外距离，箱内恒为 0</text>
+<rect class="cardteal" x="255" y="100" width="215" height="56" rx="10" stroke-width="0.5"/>
+<text class="th tteal" x="362" y="120" text-anchor="middle" dominant-baseline="central">B = min(0, max(q))</text>
+<text class="ts stteal" x="362" y="139" text-anchor="middle" dominant-baseline="central">箱内负距离，箱外恒为 0</text>
+<line class="arr" x1="470" y1="48" x2="520" y2="72"/>
+<line class="arr" x1="470" y1="128" x2="520" y2="92"/>
+<rect class="box" x="520" y="60" width="120" height="56" rx="10" stroke-width="0.5"/>
+<text class="th" x="580" y="88" text-anchor="middle" dominant-baseline="central">d = A + B</text>
+<rect class="box" x="40" y="192" width="600" height="30" rx="6" stroke-width="0.5"/>
+<text class="th" x="52" y="207" dominant-baseline="central">情况</text>
+<text class="th" x="150" y="207" dominant-baseline="central">q 示例</text>
+<text class="th" x="350" y="207" dominant-baseline="central">A</text>
+<text class="th" x="450" y="207" dominant-baseline="central">B</text>
+<text class="th" x="555" y="207" dominant-baseline="central">d</text>
+<rect x="40" y="222" width="600" height="40" fill="#ffffff" stroke="#d7dee8" stroke-width="0.5"/>
+<text class="ts" x="52" y="242" dominant-baseline="central">面外</text>
+<text class="ts mono" x="150" y="242" dominant-baseline="central">(0.2, −0.1, −0.2)</text>
+<text class="ts" x="350" y="242" dominant-baseline="central">0.20</text>
+<text class="ts" x="450" y="242" dominant-baseline="central">0</text>
+<text class="ts" x="555" y="242" dominant-baseline="central">+0.20</text>
+<rect x="40" y="262" width="600" height="40" fill="#ffffff" stroke="#d7dee8" stroke-width="0.5"/>
+<text class="ts" x="52" y="282" dominant-baseline="central">角点外</text>
+<text class="ts mono" x="150" y="282" dominant-baseline="central">(0.2, 0.1, −0.2)</text>
+<text class="ts" x="350" y="282" dominant-baseline="central">0.224</text>
+<text class="ts" x="450" y="282" dominant-baseline="central">0</text>
+<text class="ts" x="555" y="282" dominant-baseline="central">+0.224</text>
+<rect x="40" y="302" width="600" height="40" fill="#ffffff" stroke="#d7dee8" stroke-width="0.5"/>
+<text class="ts" x="52" y="322" dominant-baseline="central">箱内</text>
+<text class="ts mono" x="150" y="322" dominant-baseline="central">(−0.2, −0.1, −0.2)</text>
+<text class="ts" x="350" y="322" dominant-baseline="central">0</text>
+<text class="ts" x="450" y="322" dominant-baseline="central">−0.10</text>
+<text class="ts" x="555" y="322" dominant-baseline="central">−0.10</text>
+<rect x="40" y="342" width="600" height="40" fill="#ffffff" stroke="#d7dee8" stroke-width="0.5"/>
+<text class="ts" x="52" y="362" dominant-baseline="central">恰在箱面</text>
+<text class="ts mono" x="150" y="362" dominant-baseline="central">(0, −0.1, −0.2)</text>
+<text class="ts" x="350" y="362" dominant-baseline="central">0</text>
+<text class="ts" x="450" y="362" dominant-baseline="central">0</text>
+<text class="ts" x="555" y="362" dominant-baseline="central">0</text>
+</svg>
+<div class="cap">图 11：A、B 两项的分工与互斥，四种情况下只有一个非零</div>
+</div>
+
+<h3>两项各自管什么</h3>
+<p>记 <code>q = (q₁, q₂, q₃)</code>，每个分量是"沿该轴伸出箱面多少"：正 = 已伸出，负 = 还在箱内。</p>
+<ul>
+  <li><strong>A 管箱外</strong>：<code>q.cwiseMax(0)</code> 把负分量截断为 0，剩下的正分量就是"超出箱面的向量"，<code>norm()</code> 给出到盒面的最短欧氏距离。若点全在箱内，所有分量为负，A 恒为 0。</li>
+  <li><strong>B 管箱内</strong>：点全在箱内时，<code>q.maxCoeff()</code> 是负得最少的那项，对应<strong>最近的面</strong>；<code>min(0, ·)</code> 保证箱外出现正分量时 B 恒为 0。</li>
+</ul>
+
+<h3>为什么可以直接相加</h3>
+<p>互斥性由 <code>max(q)</code> 的符号保证：</p>
+<ul>
+  <li>只要 <code>max(q) &gt; 0</code>（箱外）→ <code>B = 0</code>，所以 <code>d = A</code>；</li>
+  <li>只要 <code>max(q) ≤ 0</code>（箱内或恰在面）→ 所有 <code>qᵢ ≤ 0</code>，<code>A = 0</code>，所以 <code>d = B</code>。</li>
+</ul>
+<p>因此 <code>A + B</code> 严格等价于 <code>if (箱外) return 箱外距离; else return 箱内负距离;</code>，只是没有分支。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 285" width="100%" role="img">
+<title>箱外范数与箱内最近面的几何</title>
+<text class="th" x="40" y="28" style="font-size:15px">箱外取范数，箱内取 max(q)</text>
+<rect class="box" x="200" y="100" width="200" height="110" rx="6" stroke-width="0.5"/>
+<text class="th" x="300" y="150" text-anchor="middle" dominant-baseline="central">箱体剖面</text>
+<text class="ts" x="300" y="170" text-anchor="middle" dominant-baseline="central">局部系轴对齐</text>
+<line x1="400" y1="155" x2="500" y2="155" stroke="#3b82c4" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<circle cx="500" cy="155" r="5" fill="#3b82c4"/>
+<text class="ts" x="512" y="143" dominant-baseline="central">P1 面外</text>
+<text class="ts" x="512" y="160" dominant-baseline="central">A = 0.20</text>
+<line x1="400" y1="100" x2="490" y2="45" stroke="#3b82c4" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<circle cx="490" cy="45" r="5" fill="#3b82c4"/>
+<text class="ts" x="502" y="36" dominant-baseline="central">P2 角点外</text>
+<text class="ts" x="502" y="53" dominant-baseline="central">A = √(0.2²+0.1²)</text>
+<line x1="300" y1="185" x2="300" y2="210" stroke="#2f9c93" stroke-width="1.5" fill="none" marker-end="url(#arrowhead)"/>
+<circle cx="300" cy="185" r="5" fill="#2f9c93"/>
+<line class="leader" x1="310" y1="190" x2="400" y2="240"/>
+<text class="ts" x="410" y="235" dominant-baseline="central">P3 箱内</text>
+<text class="ts" x="410" y="252" dominant-baseline="central">B = −0.10（最近面）</text>
+<text class="ts" x="40" y="255" dominant-baseline="central">角点处必须勾股合成：最近点是角，不是某个面</text>
+<text class="ts" x="40" y="272" dominant-baseline="central">箱内挑 max(q)：最接近 0 的负分量 = 最近的面</text>
+</svg>
+<div class="cap">图 12：面外、角点外与箱内三种点的最近距离来源</div>
+</div>
+
+<h3>三个"为什么"</h3>
+<table>
+<tr><th>问题</th><th>回答</th></tr>
+<tr><td>箱外为什么用 <code>norm()</code> 而不是分量相加</td><td>局部系里箱子轴对齐，最近点的各坐标是把 <code>uᵢ</code> 钳制到 <code>[−hᵢ, hᵢ]</code> 得到的；点到最近点的差向量正是 <code>q⁺ = max(q,0)</code>。角点外（图 12 的 P2）最近点是<strong>角</strong>，必须勾股合成 <code>√(0.2²+0.1²)=0.224</code>；写成 <code>q₁+q₂=0.30</code> 就成了曼哈顿距离，会系统性高估。</td></tr>
+<tr><td>箱内为什么取 <code>max(q)</code> 而不是 <code>min(q)</code></td><td>箱内 <code>qᵢ = |uᵢ| − hᵢ</code> 全为负，<code>−qᵢ</code> 是到第 i 侧面的距离。离哪个面最近，就看哪个 <code>qᵢ</code> 最接近 0（负得最少），即 <code>max(q)</code>；用 <code>min(q)</code> 得到的是到最远面的距离。</td></tr>
+<tr><td>为什么写成无分支形式</td><td>① Eigen 表达式模板可直接展开成 SIMD 运算，而这个函数在 <code>rasterize</code> 里每格调用（约 24000 次/箱）、在 <code>CheckActual</code> 里每个物理步调用；② 箱面处 A、B 同时趋于 0，<code>d</code> 连续，SDF 三线性插值需要这种连续性；③ 有符号本身就是信息，<code>min(v,d)</code> 才能合并出"到最近障碍表面的距离"。</td></tr>
+</table>
+
+<div class="note"><strong>一句话总结</strong>：A 和 B 分别管箱外与箱内；<code>norm()</code> 保证箱外是真正的欧氏距离，<code>max(q)</code> 保证箱内取到最近面；两者互斥，所以用相加代替条件判断。</div>
+</section>
+
+<footer>本页为离线整理稿（再扩充版） · 对应代码：test/mujoco_test/src/p10_sim/collision_scene.cpp:37–40（Box::Distance）、565–575（rasterize） · include/collision/sdf_field.hpp:148–181</footer>
+</div>
+</body>
+</html>

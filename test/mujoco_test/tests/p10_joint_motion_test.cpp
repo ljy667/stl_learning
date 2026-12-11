@@ -235,11 +235,151 @@ void CheckHardwareGroups() {
           "Previous commands survived reset");
 }
 
+// 同一组关节角分别用本地场、全自由感知场、占据场验证；全自由场下仍须拦住自碰撞。
+void CheckCollisionSources() {
+  p10::Station station;
+  const auto local = station.collision().Snapshot();
+  double d;
+  Require(local.field->query(station.ReadBoxPose("A01").translation(), &d) && d < 0,
+          "Default box missing from local SDF");
+  coll::SdfField free_field(gtsam::Point3(-5,-5,-5), 10.0, 2,2,2);
+  station.collision().SetExternalSdf(free_field);
+  const auto free = station.collision().Snapshot();
+  const auto q = station.ReadPosition();
+  const auto limits = station.PositionLimits();
+  const gtsam::Vector speed = gtsam::Vector::Ones(6);
+  p10::JointTrajectory hold(q,q,speed,speed,limits,&free);
+  // 外部墙面只截断 J1 摆动的中段。起终点均合法，用同一条基线和
+  // 相同终点对比是否真的将距离梯度接到了 GPMP2，而非仅在终点检查。
+  std::vector<gtsam::Point3> centers;
+  free.arm->sphereCenters(q, centers);
+  // 在一只吸嘴的表面放置一个小障碍。挑选所有球和边缘点都留有余量的
+  // CAD 顶点，验证仅靠工具占用格也能拦住擦碰，规划与仿真均要拒绝。
+  const auto& model = *station.model();
+  const int nozzle = mj_name2id(&model, mjOBJ_MESH, "part_042");
+  Require(nozzle >= 0, "Missing suction nozzle mesh");
+  bool edge_tested = false;
+  for (int g = 0; g < model.ngeom && !edge_tested; ++g) {
+    if (model.geom_type[g] != mjGEOM_MESH || model.geom_dataid[g] != nozzle) continue;
+    for (int i = 0; i < model.mesh_vertnum[nozzle] && !edge_tested; i += 11) {
+      const float* v = model.mesh_vert + 3 * (model.mesh_vertadr[nozzle] + i);
+      const mjtNum local_vertex[] = {v[0], v[1], v[2]};
+      gtsam::Point3 p;
+      const auto* data = station.data();
+      mju_mulMatVec3(p.data(), data->geom_xmat + 9*g, local_vertex);
+      mju_addTo3(p.data(), data->geom_xpos + 3*g);
+      // 此距离在障碍中心两侧各自线性。中心放在格点上，三线性插值可精确还原。
+      auto distance = [&](const gtsam::Point3& x) {
+        return (x - p).cwiseAbs().sum() / std::sqrt(3.0) - 0.002;
+      };
+      bool spheres_clear = true;
+      for (size_t s = 0; s < centers.size(); ++s)
+        if (distance(centers[s]) < free.arm->sphere_radius(s) + 0.0051) spheres_clear = false;
+      if (!spheres_clear) continue;
+      coll::SdfField obstacle(p - gtsam::Point3::Constant(5), 1, 11,11,11);
+      for (int z = 0; z < 11; ++z) for (int y = 0; y < 11; ++y) for (int x = 0; x < 11; ++x)
+        obstacle.at(x,y,z) = distance(obstacle.cellCenter(x,y,z));
+      station.collision().SetExternalSdf(std::move(obstacle));
+      auto rejects_edge = [](auto check) {
+        try { check(); } catch (const p10::CollisionError& e) {
+          return std::string(e.what()).find("J6 tool CAD cell") != std::string::npos;
+        }
+        return false;
+      };
+      Require(rejects_edge([&] { station.collision().Snapshot().CheckPath(hold); }) &&
+              rejects_edge([&] { station.collision().CheckActual(); }), "Missed nozzle rim");
+      edge_tested = true;
+    }
+  }
+  Require(edge_tested, "No independent nozzle rim sample");
+  double wall_x = -10;
+  for (size_t i = 0; i < centers.size(); ++i)
+    wall_x = std::max(wall_x, centers[i].x() + free.arm->sphere_radius(i));
+  wall_x -= 0.025;
+  coll::SdfField wall(gtsam::Point3(-5,-5,-5), 10, 2,2,2);
+  for (int z=0; z<2; ++z) for (int y=0; y<2; ++y) for (int x=0; x<2; ++x)
+    wall.at(x,y,z) = wall_x - wall.cellCenter(x,y,z).x();
+  station.collision().SetExternalSdf(std::move(wall));
+  const auto corridor = station.collision().Snapshot();
+  gtsam::Vector left = q, right = q;
+  left[0] = -1.3;
+  right[0] = 1.3;
+  const p10::JointTrajectory baseline(left,right,speed,speed,limits);
+  bool intercepted = false;
+  try { corridor.CheckPath(baseline); } catch (const p10::CollisionError&) { intercepted = true; }
+  Require(intercepted, "Missed mid-path external wall");
+  const p10::JointTrajectory detour(left,right,speed,speed,limits,&corridor);
+  Require(detour.Sample(detour.duration()).position.isApprox(right), "Detour missed joint goal");
+  auto rejects = [&](const gtsam::Vector& pose, const p10::CollisionSnapshot& scene,
+                     const std::string& reason) {
+    try {
+      p10::JointTrajectory candidate(pose,pose,speed,speed,limits,&scene);
+    } catch (const p10::CollisionError& e) {
+      return std::string(e.what()).find(reason) != std::string::npos;
+    }
+    return false;
+  };
+  const gtsam::Vector folded =
+      (gtsam::Vector(6) << 2.310618,-2.610123,.637832,1.889614,-2.772380,1.242125).finished();
+  Require(rejects(folded,free,"Self collision"), "Folded arm accepted in free external SDF");
+  for (int z=0; z<2; ++z) for (int y=0; y<2; ++y) for (int x=0; x<2; ++x)
+    free_field.at(x,y,z) = -1;
+  station.collision().SetExternalSdf(std::move(free_field));
+  Require(rejects(q,station.collision().Snapshot(),"clearance"), "Occupied perception field ignored");
+  free.CheckPath(hold);  // 发布新场后，正在使用的旧场仍然有效。
+  bool rolled_back = false;
+  try { station.controls().Step(); } catch (const p10::CollisionError&) {
+    rolled_back = station.data()->time == 0 && station.ReadPosition() == q;
+  }
+  Require(rolled_back,"Colliding physical step was committed");
+  station.collision().SetExternalSdf(coll::SdfField(gtsam::Point3(8,8,8),1,2,2,2));
+  Require(rejects(q,station.collision().Snapshot(),"outside"), "Out-of-grid arm accepted");
+  station.collision().UseStationSdf();
+  Require(station.collision().Snapshot().field == local.field, "Local SDF switch failed");
+  std::puts("PASS local/external SDF, map bounds, self collision, rollback");
+}
+
+// 保持 GUI 拖拽使用的零位法兰朝向，从 Home 向货垛上方移动。第一组检验
+// 吸嘴靠近箱顶时的包络，第二组检验高处运动时第三连杆对支架的包络。
+void CheckCargoApproach() {
+  p10::Station station;
+  const auto orientation = station.ReadFlangePose().rotation();
+  const gtsam::Vector speed = gtsam::Vector::Constant(6, mjPI / 6);
+  const gtsam::Vector acceleration = 2 * speed;
+  for (const auto& target : {gtsam::Point3(-0.545, 0.80, 0.70),
+                             gtsam::Point3(-0.985, 1.16, 1.75)}) {
+    station.Reset();
+    const auto scene = station.collision().Snapshot();
+    const auto path = p10::JointTrajectory::ToPose(*scene.arm, station.ReadPosition(),
+        gtsam::Pose3(orientation, target), speed, acceleration, station.PositionLimits(), &scene);
+    while (station.data()->time < path.duration() + 0.25)
+      station.Step(path.Sample(station.data()->time));
+    const double error = (station.ReadFlangePose().translation() - target).norm();
+    std::printf("Cargo approach z=%.2f m: %.3f mm tracking error\n", target.z(), 1000 * error);
+    Require(error < 0.001, "Box-top approach tracking error");
+  }
+  // 在同一箱上继续下降到吸嘴穿过箱顶，仍须由规划阶段拒绝。
+  station.Reset();
+  const auto scene = station.collision().Snapshot();
+  const gtsam::Pose3 inside(orientation, gtsam::Point3(-0.545, 0.80, 0.60));
+  try {
+    p10::JointTrajectory::ToPose(*scene.arm, station.ReadPosition(), inside, speed,
+                                 acceleration, station.PositionLimits(), &scene);
+  } catch (const p10::CollisionError& error) {
+    Require(error.sphere && error.sphere->center.allFinite() && error.sphere->radius > 0,
+            "Missing rejected suction sphere for the viewer");
+    return;
+  }
+  throw std::runtime_error("Accepted penetrating suction tool");
+}
+
 }  // namespace
 
 int main() {
   try {
     CheckPlanner();
+    CheckCollisionSources();
+    CheckCargoApproach();
     CheckHardwareGroups();
     CheckKinematics();
     CheckTracking();

@@ -59,17 +59,18 @@ class CollisionSpheresViz {
  public:
   /**
    * @param model    规划用的 ArmModel（必须和规划器用的是同一个）
-   * @param m        MuJoCo 模型，用来查 base_link 的 body id
+   * @param m        MuJoCo 模型，用来查 FK 参考系的 body id
    * @param qpos_adr 6 个机械臂关节在 qpos 里的下标
    * @param n        关节数
+   * @param frame    FK 球心所在的参考系。P1.0 的 DH 已包含基座安装位姿，传 world。
    */
   void init(const gpmp2::ArmModel& model, const mjModel* m,
-            const int* qpos_adr, int n) {
+            const int* qpos_adr, int n, const char* frame = "base_link") {
     model_ = model;
     n_joint_ = (n > kMaxJoint) ? kMaxJoint : n;
     for (int i = 0; i < n_joint_; ++i) qpos_adr_[i] = qpos_adr[i];
 
-    base_body_ = mj_name2id(m, mjOBJ_BODY, "base_link");
+    base_body_ = mj_name2id(m, mjOBJ_BODY, frame);
     centers_.assign(model_.nr_body_spheres(), gtsam::Point3(0, 0, 0));
     ready_ = (base_body_ >= 0 && n_joint_ > 0);
   }

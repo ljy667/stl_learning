@@ -46,8 +46,8 @@ FlangeDrag::FlangeDrag(Station& station) : station_(station) {
 bool FlangeDrag::Begin(const mjvScene& scene, const mjvOption& options, int w, int h,
                        double x, double y) {
   if (x < 0 || y < 0 || x >= w || y >= h) return false;
-  const auto flange = station_.ReadFlangePose();
-  auto plane = Project(scene, w, h, flange.translation());
+  const auto tip = station_.ReadTipPose();
+  auto plane = Project(scene, w, h, tip.translation());
   if (!plane) return false;
   if (std::hypot(x - plane->x, y - plane->y) > kHandleRadius + 2) {
     mjtNum hit[3];
@@ -65,14 +65,17 @@ bool FlangeDrag::Begin(const mjvScene& scene, const mjvOption& options, int w, i
   target_.reset();
   submitted_.reset();
   failed_ = moved_ = false;
+  rejected_sphere_.reset();
+  failed_path_.reset();
+  planned_path_.reset();
   dragging_ = true;
-  origin_ = flange;
+  origin_ = tip;
   mouse_x_ = x;
   mouse_y_ = y;
   meters_per_pixel_ = plane->meters_per_pixel;
   right_ = plane->right;
   up_ = plane->up;
-  status_ = "Drag to move the flange";
+  status_ = "Drag to move the tool tip";
   return true;
 }
 
@@ -82,6 +85,8 @@ void FlangeDrag::Move(double x, double y, bool release) {
   if (moved_ || std::hypot(dx, dy) >= 1.0) {
     moved_ = true;
     const auto delta = drag::pixelDeltaToWorld(right_.data(), up_.data(), meters_per_pixel_, dx, dy);
+    // origin_.rotation() 只是朝向的软参考（ToPose 的 free_orientation=true），
+    // 规划器可以为了避障让末端实际姿态偏离它。
     target_.emplace(origin_.rotation(), origin_.translation() + delta);
   }
   if (release) {
@@ -94,9 +99,14 @@ void FlangeDrag::Cancel() {
   dragging_ = false;
   target_.reset();
   submitted_.reset();
+  // 路径失效后空闲物理步仍可能为货箱推进，先撤销上个轨迹采样的速度指令。
+  if (path_) station_.controls().controller(kArmDevice).Hold();
   path_.reset();
   discard_plan_ = planning_.valid();
   failed_ = false;
+  rejected_sphere_.reset();
+  failed_path_.reset();
+  planned_path_.reset();
   status_ = "GPMP2 ready";
 }
 
@@ -113,24 +123,50 @@ void FlangeDrag::Cancel() {
 void FlangeDrag::Tick(double wall_seconds) {
   const bool new_target = target_ && (!submitted_ || !submitted_->equals(*target_, 1e-6));
   if (planning_.valid() && planning_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+    if (!discard_plan_ && station_.collision().Snapshot().field != planned_field_) {
+      // future 已就绪，可以直接丢弃旧地图的结果。optional::reset() 清空
+      // “已提交目标”，鼠标目标仍保留，下一帧会重新规划，松手后也有效。
+      planning_ = {};
+      submitted_.reset();
+      status_ = "Collision map changed; replanning";
+      return;
+    }
     try {
-      auto result = planning_.get();   
+      auto result = planning_.get();
       // 已经松手时直接处理最后的指针位置，避免先追一个过时的目标。
       if (!discard_plan_ && (dragging_ || !new_target)) {
         path_.emplace(std::move(result));  //emplace 移动构造
         path_start_ = station_.data()->time;
         elapsed_ = 0;
         status_ = "GPMP2 tracking";
+        failed_path_.reset();
+        // 规划成功也要能看到完整路径，不是只有失败时才画——按吸盘末端点位
+        // 均匀采样整条轨迹。
+        planned_path_ = path_->TipPath(*station_.collision().Snapshot().arm);
       }
     } catch (const std::exception& e) {
       if (!discard_plan_) {
         failed_ = true;
-        status_ = "GPMP2 could not reach target";
+        status_ = e.what();
+        rejected_sphere_.reset();
+        failed_path_.reset();
+        planned_path_.reset();
+        if (const auto* collision = dynamic_cast<const CollisionError*>(&e)) {
+          rejected_sphere_ = collision->sphere;
+          if (collision->attempted_path) failed_path_ = *collision->attempted_path;
+        }
         std::fprintf(stderr, "%s\n", e.what());
       }
     }
   }
   if (path_) {
+    if (station_.collision().Snapshot().field != planned_field_) {
+      station_.controls().controller(kArmDevice).Hold();
+      path_.reset();
+      submitted_.reset();
+      status_ = "Collision map changed; replanning";
+      return;
+    }
     // 使用模型的 2 ms 控制周期。绘制帧率只决定一次补算多少步。
     const double finish = path_->duration() + 0.25;
     elapsed_ = std::min(finish, elapsed_ + std::clamp(wall_seconds, 0.0, 0.1));
@@ -143,24 +179,36 @@ void FlangeDrag::Tick(double wall_seconds) {
     mj_forward(station_.model(), data);
     if (elapsed_ >= finish) {
       path_.reset();
+      planned_path_.reset();
       if (submitted_) {
-        const double error = (station_.ReadFlangePose().translation() - submitted_->translation()).norm();
+        const double error = (station_.ReadTipPose().translation() - submitted_->translation()).norm();
         char message[96];
-        std::snprintf(message, sizeof(message), "GPMP2 complete | flange error %.3f mm", error * 1000);
+        std::snprintf(message, sizeof(message), "GPMP2 complete | tool tip error %.3f mm", error * 1000);
         status_ = message;
       }
     }
   }
-  if (busy() || !new_target) return;
+  if (planning_.valid() || path_ || !new_target) return;
   // 只保留最新鼠标目标。每次求解起点取自上一段停止后的实测 q；
   // 后台不访问窗口、MuJoCo 状态，也不积压鼠标移动事件。
   submitted_ = target_;
   discard_plan_ = failed_ = false;
+  rejected_sphere_.reset();
   status_ = "GPMP2 planning...";  
-  planning_ = std::async(std::launch::async, [arm = arm_, q = station_.ReadPosition(),
-      goal = *target_, limits = station_.PositionLimits()] {
-    return JointTrajectory::ToPose(arm, q, goal, gtsam::Vector::Constant(kAxes, mjPI / 6),
-                                  gtsam::Vector::Constant(kAxes, mjPI / 3), limits);
+  // 感知场与本地场共用同一份只读快照。后台只访问自己的运动学数据。
+  auto scene = station_.collision().Snapshot();
+  planned_field_ = scene.field;
+  // target_ 是吸盘末端目标；规划核心（ToPose/GaussianPriorWorkspacePoseArm）只认
+  // 法兰帧，这里转换一次，规划内部完全不需要知道吸盘这件事。kFlangeToTipZ 是
+  // 法兰中心 -> 吸盘接触面的局部 z 偏移（见 p10_model.hpp），反过来复合就是法兰帧。
+  const gtsam::Pose3 goal_flange =
+      *target_ * gtsam::Pose3(gtsam::Rot3(), gtsam::Point3(0, 0, -kFlangeToTipZ));
+  planning_ = std::async(std::launch::async, [scene, q = station_.ReadPosition(),
+      goal = goal_flange, limits = station_.PositionLimits()] {
+    // free_orientation=true：姿态只是软参考，优先保证位置跟手且不碰撞。
+    return JointTrajectory::ToPose(*scene.arm, q, goal, gtsam::Vector::Constant(kAxes, mjPI / 6),
+                                  gtsam::Vector::Constant(kAxes, mjPI / 3), limits, &scene,
+                                  /*free_orientation=*/true);
   });
 }
 
@@ -175,7 +223,7 @@ void FlangeDrag::Draw(const mjvScene& scene, mjrRect viewport) const {
     mjr_rectangle({x - radius, y - 1, 2 * radius + 1, 3}, r, g, b, 1);
     mjr_rectangle({x - 1, y - radius, 3, 2 * radius + 1}, r, g, b, 1);
   };
-  cross(station_.ReadFlangePose().translation(), kHandleRadius, 1.0f, 0.80f, 0.08f);
+  cross(station_.ReadTipPose().translation(), kHandleRadius, 1.0f, 0.80f, 0.08f);
   if (target_ && (dragging_ || busy() || failed_)) {
     cross(target_->translation(), 7, failed_ ? 1.0f : 0.15f, failed_ ? 0.20f : 0.95f, 0.35f);
   }

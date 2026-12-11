@@ -154,7 +154,13 @@ void MjControlSystem::Reset() {
   for (auto& c : controllers_) c.Hold();
 }
 
+void MjControlSystem::SetStepCheck(std::function<void()> check) {
+  backup_.resize(mj_stateSize(&model_, mjSTATE_INTEGRATION));
+  check_ = std::move(check);
+}
+
 void MjControlSystem::Step() {
+  if (check_) mj_getState(&model_, &data_, backup_.data(), mjSTATE_INTEGRATION);
   mj_step1(&model_, &data_);
   for (auto& hw : hardware_) hw->read();
   acceleration_.setZero();
@@ -165,6 +171,17 @@ void MjControlSystem::Step() {
   for (auto& c : controllers_) c.StageEffort(torque_);
   for (auto& hw : hardware_) hw->write();
   mj_step2(&model_, &data_);
+  // 碰撞候选步不提交给观察者。恢复全部积分状态（包括货箱），丢弃旧命令。
+  if (check_) {
+    try {
+      check_();
+    } catch (...) {
+      mj_setState(&model_, &data_, backup_.data(), mjSTATE_INTEGRATION);
+      mj_forward(&model_, &data_);
+      Reset();
+      throw;
+    }
+  }
   for (auto& hw : hardware_) hw->read();
 }
 

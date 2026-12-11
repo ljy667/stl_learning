@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "p10_model.hpp"
+#include "p10_sim/collision_scene.hpp"
 #include "p10_sim/box_scene.hpp"
 #include "p10_sim/joint_trajectory.hpp"
 #include "p10_sim/mj_hw_interface.hpp"
@@ -24,6 +25,8 @@ class Station {
   explicit Station(bool full_detail = false);
   // 接管按当前作业的箱子清单编译的场景。
   explicit Station(ModelPtr model);
+  Station(Station&&) = delete;
+  CollisionScene& collision() { return collision_; }
   gtsam::Pose3 ReadBoxPose(const std::string& id) const;
   MjControlSystem& controls() { return controls_; }
   // 恢复 MJCF 初始状态，并将所有控制器切回当前位置保持。
@@ -34,6 +37,10 @@ class Station {
 
   // 根据积分后的 q 刷新运动学，读取 MJCF 法兰 site 在世界系中的实际位姿。
   gtsam::Pose3 ReadFlangePose() const;
+
+  // 同上，读取吸盘接触面（p10_sucker_tip site）而不是法兰中心。拖拽/规划的
+  // 参考点改用这个。
+  gtsam::Pose3 ReadTipPose() const;
 
   // 读出 J1–J6 的位置限位（rad）。每行是下界、上界，无限位的轴返回 ±∞。
   gtsam::Matrix PositionLimits() const;
@@ -56,7 +63,9 @@ class Station {
   std::unique_ptr<mjData, decltype(&mj_deleteData)> data_;
   MjControlSystem controls_;
   ControllerManager& arm_;
+  CollisionScene collision_;
   int flange_site_;
+  int tip_site_;
 };
 
 }  // namespace p10

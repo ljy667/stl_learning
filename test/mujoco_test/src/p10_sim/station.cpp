@@ -31,13 +31,17 @@ Station::Station(bool full_detail)
 
 Station::Station(ModelPtr model)
     : model_(std::move(model)), data_(MakeData(model_.get())),
-      controls_(*model_, *data_), arm_(controls_.controller(kArmDevice)) {
+      controls_(*model_, *data_), arm_(controls_.controller(kArmDevice)), collision_(*model_, *data_) {
   flange_site_ = mj_name2id(model_.get(), mjOBJ_SITE, "p10_flange_center");
   if (flange_site_ < 0) throw std::runtime_error("Missing P1.0 flange site");
+  tip_site_ = mj_name2id(model_.get(), mjOBJ_SITE, "p10_sucker_tip");
+  if (tip_site_ < 0) throw std::runtime_error("Missing P1.0 sucker tip site");
   const auto& names = arm_.hardware().joints();
   if (!std::equal(names.begin(), names.end(), kJointNames.begin(), kJointNames.end())) {
     throw std::runtime_error("p10_arm must expose J1 through J6 in GPMP2 order");
   }
+  // 在设备共用的物理步安装检测，使速度点动和直接力矩模式也经过检查。
+  controls_.SetStepCheck([this] { collision_.CheckActual(); });
 }
 
 void Station::Reset() {
@@ -56,6 +60,14 @@ gtsam::Pose3 Station::ReadFlangePose() const {
   using RowMajor3 = Eigen::Matrix<mjtNum, 3, 3, Eigen::RowMajor>;
   const Eigen::Map<const RowMajor3> rotation(data_->site_xmat + 9 * flange_site_);
   const Eigen::Map<const gtsam::Point3> origin(data_->site_xpos + 3 * flange_site_);
+  return gtsam::Pose3(gtsam::Rot3(gtsam::Matrix3(rotation)), origin);
+}
+
+gtsam::Pose3 Station::ReadTipPose() const {
+  mj_kinematics(model_.get(), data_.get());
+  using RowMajor3 = Eigen::Matrix<mjtNum, 3, 3, Eigen::RowMajor>;
+  const Eigen::Map<const RowMajor3> rotation(data_->site_xmat + 9 * tip_site_);
+  const Eigen::Map<const gtsam::Point3> origin(data_->site_xpos + 3 * tip_site_);
   return gtsam::Pose3(gtsam::Rot3(gtsam::Matrix3(rotation)), origin);
 }
 

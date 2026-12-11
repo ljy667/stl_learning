@@ -120,7 +120,8 @@ int Run(const Options& options) {
   const gtsam::Vector max_velocity = gtsam::Vector::Constant(p10::kAxes, options.max_speed * kDegrees);
   const gtsam::Vector max_acceleration =
       gtsam::Vector::Constant(p10::kAxes, options.max_acceleration * kDegrees);
-  const p10::JointTrajectory path(start, goal, max_velocity, max_acceleration, station.PositionLimits());
+  const auto scene = station.collision().Snapshot();
+  const p10::JointTrajectory path(start, goal, max_velocity, max_acceleration, station.PositionLimits(), &scene);
   std::printf("GPMP2: %zu intervals, duration %.4f s, control period %.4f s\n",
               path.intervals(), path.duration(), station.model()->opt.timestep);
   // 到达规划终点后继续保持参考值 0.25 s，再从实际关节反馈读取终点误差。

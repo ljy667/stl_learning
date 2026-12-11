@@ -41,4 +41,15 @@ inline gtsam::Pose3 FlangePose(const gpmp2::ArmModel& arm, const gtsam::Vector& 
   return links.back();
 }
 
+// 法兰中心 -> 吸盘接触面（nozzle tip）的固定偏移，与 p10_station.xml 里
+// p10_sucker_tip site 的 z 分量一致（临时诊断程序扫描 part_042 吸嘴网格顶点的
+// 局部 z 极值量出，和法兰中心同一局部系，两者差值是这个常量）。
+inline constexpr double kFlangeToTipZ = -0.226939;
+
+// 返回给定关节角对应的世界系吸盘接触面位姿。拖拽/规划的参考点改用这个，而不是
+// FlangePose() 的法兰中心。
+inline gtsam::Pose3 TipPose(const gpmp2::ArmModel& arm, const gtsam::Vector& q) {
+  return FlangePose(arm, q) * gtsam::Pose3(gtsam::Rot3(), gtsam::Point3(0, 0, kFlangeToTipZ));
+}
+
 }  // namespace p10
