@@ -736,13 +736,29 @@ inline Trajectory planToPose(const gtsam::Vector& q_start,
                              const Options& opt = Options(),
                              const gtsam::Vector* init_bias = nullptr,
                              const Trajectory* warm_start = nullptr,
-                             const gtsam::Vector* ik_seed = nullptr) {
-  // ① IK 求终点关节角（分步，避开腕部奇异导致的冗余漂移）
-  double ik_pos = 0.0, ik_rot = 0.0;
-  gtsam::Vector q_goal =
-      solveIKStepped(arm_model, goal_pose, ik_seed ? *ik_seed : q_start, opt, &ik_pos, &ik_rot,
-                     0.05, &pos_limits);
+                             const gtsam::Vector* ik_seed = nullptr);
 
+/**
+ * @brief planToPose 的「已算好 IK」版本：q_goal 由调用方提供，跳过 IK 求解
+ *
+ * 动机：同一次拖拽规划里，ToPose 的重试梯级会拿同一个目标位姿反复调用
+ * planToPose（空旷试一次、避障图试一次、几何偏置、续算、盲猜兜底……），
+ * 而 IK 每调用一次都要重跑 solveIKStepped（最多 20 个子步 × 300 次 LM），
+ * 结果是同一个 q_goal 被算了 6~8 遍，实测把规划时间拖到接近一分钟。
+ * 调用方先算一次 IK，把结果喂进来，其余尝试直接复用。
+ *
+ * ik_pos_err / ik_rot_err 只是回填到返回的 Trajectory 里供诊断，不参与优化。
+ */
+inline Trajectory planToPoseFromGoal(const gtsam::Vector& q_start,
+                                     const gtsam::Vector& q_goal,
+                                     const gtsam::Pose3& goal_pose,
+                                     const gtsam::Matrix& pos_limits,
+                                     const gpmp2::ArmModel& arm_model,
+                                     const Options& opt,
+                                     const gtsam::Vector* init_bias,
+                                     const Trajectory* warm_start,
+                                     double ik_pos_err,
+                                     double ik_rot_err) {
   // ② + ③ GP 图优化（末端位姿因子叠加在终点上）
   //
   // Qc 换成笛卡尔专用值：见 Options::cart_qc_sigma 的注释。
@@ -763,9 +779,26 @@ inline Trajectory planToPose(const gtsam::Vector& q_start,
       planImpl(q_start, q_goal, pos_limits, &arm_model, &goal_pose, cart_opt, init_bias, warm_start);
 
   // 把 IK 阶段的结果也记下来，方便对比「IK 单独做」和「GP 一起做」
-  traj.ik_pos_err = ik_pos;
-  traj.ik_rot_err = ik_rot;
+  traj.ik_pos_err = ik_pos_err;
+  traj.ik_rot_err = ik_rot_err;
   return traj;
+}
+
+inline Trajectory planToPose(const gtsam::Vector& q_start,
+                             const gtsam::Pose3& goal_pose,
+                             const gtsam::Matrix& pos_limits,
+                             const gpmp2::ArmModel& arm_model,
+                             const Options& opt,
+                             const gtsam::Vector* init_bias,
+                             const Trajectory* warm_start,
+                             const gtsam::Vector* ik_seed) {
+  // ① IK 求终点关节角（分步，避开腕部奇异导致的冗余漂移）
+  double ik_pos = 0.0, ik_rot = 0.0;
+  gtsam::Vector q_goal =
+      solveIKStepped(arm_model, goal_pose, ik_seed ? *ik_seed : q_start, opt, &ik_pos, &ik_rot,
+                     0.05, &pos_limits);
+  return planToPoseFromGoal(q_start, q_goal, goal_pose, pos_limits, arm_model, opt,
+                            init_bias, warm_start, ik_pos, ik_rot);
 }
 
 // ============================================================

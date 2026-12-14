@@ -655,6 +655,12 @@ void CollisionSnapshot::CheckPath(const JointTrajectory& path) const {
   std::unique_ptr<mjData, decltype(&mj_deleteData)> scratch(mj_makeData(model), mj_deleteData);
   if (!scratch) throw std::bad_alloc();
   const int n = std::max(1, static_cast<int>(std::ceil(path.duration()/0.002)));
+  // 自碰撞（CheckSelf）要逐对查询腕部几百个网格零件，单次约 1 ms，逐 2 ms
+  // 采样跑完整条轨迹要 1~3 秒，是规划成功时最大的单项开销。轨迹是 GP 平滑
+  // 曲线，相邻 2 ms 之间各关节只动千分之几度，自碰撞不可能"出现又消失"；
+  // 按 5 个采样点（10 ms）检查一次足够，首尾两点始终检查。球心 SDF 与吸盘
+  // 细格（都便宜）仍逐点检查，外部障碍物的分辨率不受影响。
+  constexpr int kSelfStride = 5;
   std::vector<Vec> centers;
   int i = 0;
   try {
@@ -671,7 +677,7 @@ void CollisionSnapshot::CheckPath(const JointTrajectory& path) const {
       CheckTool(*tool, *scratch, bodies.back(), [&](const Vec& center, const Vec& half) {
         return FieldBoxClear(*field, center, half);
       });
-      CheckSelf(*model, *scratch, bodies);
+      if (i % kSelfStride == 0 || i == n) CheckSelf(*model, *scratch, bodies);
     }
   } catch (const CollisionError& error) {
     std::string reason = error.what();

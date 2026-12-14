@@ -1,6 +1,7 @@
 #include "p10_sim/joint_trajectory.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -57,6 +58,13 @@ gptraj::Options PlannerOptions(const gtsam::Matrix& limits, const CollisionSnaps
   options.pos_limit_thresh = 0.0;
   options.conf_prior_sigma = 1e-6;
   options.vel_prior_sigma = 1e-6;
+  // LM 迭代预算按论文 GPMP2 的默认值（100 次迭代、相对误差 1e-4）。之前沿用
+  // 通用默认的 200 次 + 1e-8——1e-8 比论文严了四个数量级，每次求解都会一路
+  // 拖到迭代上限才停（实测 iters 恒等于 max_iter），单次带避障求解 4~8 秒，
+  // 重试梯级加起来接近一分钟。收敛判据放宽到论文量级后，同样的图会明显更早
+  // 停下，而末端精度由硬先验和验收检查兜底，不受影响。
+  options.max_iter = 100;
+  options.rel_thresh = 1e-4;
   // 比 goal_pose_sigma（1e-2）松一档，姿态可以为了避障小幅偏转，但不是像之前
   // 1.0 那样几乎完全不管——拖拽时吸盘朝向应该尽量保持住，只有位置该怎么挪
   // 就怎么挪，朝向只在挤不开的时候才松口。
@@ -241,11 +249,31 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
   std::cout << "Drag start q [rad]: " << start.transpose()
             << "\nFlange target [world m]: " << target.translation().transpose() << '\n';
 
+  // 同一个目标位姿在整轮重试里要用很多次（空旷试、避障图、几何偏置、续算……）。
+  // IK 本身很贵（solveIKStepped 最多 20 个子步 × 300 次 LM），每次重试都重算
+  // 会白耗 6~8 遍，实测把规划时间拖到接近一分钟。这里只算一次，后面全部复用。
+  // steady_clock 不受系统时间校准影响。lambda 用 & 引用捕获本次调用的
+  // 计时起点，各规划线程互不共享。保留 GUI 的总计时，方便对照各阶段耗时。
+  auto last = std::chrono::steady_clock::now();
+  const auto log_stage = [&](const char* stage) {
+    const auto now = std::chrono::steady_clock::now();
+    std::printf("  %s: %.2f ms\n", stage,
+                std::chrono::duration<double, std::milli>(now - last).count());
+    last = now;
+  };
+  const auto base_options = PlannerOptions(limits, nullptr, free_orientation);
+  double base_ik_pos = 0.0, base_ik_rot = 0.0;
+  const gtsam::Vector base_goal =
+      gptraj::solveIKStepped(arm, target, start, base_options, &base_ik_pos, &base_ik_rot,
+                             0.05, &limits);
+  log_stage("IK");
+
   // 空旷处先给出一条普通 GP 轨迹。它也必须逐个 2 ms 采样通过完整的
   // 环境、吸具边缘和自碰撞检查；只有通过才能返回给 GUI 执行。
   if (scene) {
-    auto free_gp = gptraj::planToPose(start, target, limits, *scene->arm,
-                                      PlannerOptions(limits, nullptr, free_orientation));
+    auto free_gp = gptraj::planToPoseFromGoal(start, base_goal, target, limits, *scene->arm,
+                                              base_options, nullptr, nullptr,
+                                              base_ik_pos, base_ik_rot);
     if (free_gp.ok && (free_gp.q.front() - start).norm() <= 1e-7) {
       JointTrajectory candidate(start);
       candidate.goal_ = free_gp.q.back();
@@ -253,6 +281,7 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
         if (candidate.goal_ != start)
           candidate.BuildSegments(free_gp, max_velocity, max_acceleration, limits);
         scene->CheckPath(candidate);
+        log_stage("free GP + check");
         return candidate;
       } catch (const std::runtime_error& error) {
         // 按 const 引用捕获，保留具体错误内容；局部候选失败后由下方避障图重算。
@@ -261,9 +290,12 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
     }
   }
 
+  log_stage("free GP + check");
   const auto options = PlannerOptions(limits, scene, free_orientation);
-  auto gp = gptraj::planToPose(start, target, limits, scene ? *scene->arm : arm, options);
+  auto gp = gptraj::planToPoseFromGoal(start, base_goal, target, limits, scene ? *scene->arm : arm,
+                                       options, nullptr, nullptr, base_ik_pos, base_ik_rot);
   auto probe = scene ? WorstPenetration(*scene, gp) : std::nullopt;
+  log_stage("first obstacle GP + probe");
   bool clear = gp.ok && (!probe || probe->gap >= 0.0) &&
                EstimateDuration(gp, max_velocity, max_acceleration) <= kMaxSaneDuration;
 
@@ -271,6 +303,25 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
   // 一个仍穿透的局部解，甚至判定为没收敛（见 project_plan/obstacle_avoidance_design.md
   // §9.5）。先按几何算一个有物理意义的绕行方向试，不行再退到少量盲猜兜底——
   // 比之前「6 组盲猜 × 两阶段续算」的梯级省下大半耗时。
+  //
+  // 但重试不是免费的：完整梯级要跑 6~7 次带避障的 LM 求解，实测一次失败可以
+  // 吃掉 4.7 秒（成功只要 0.1~0.5 秒）。拖拽时每次拖进箱子都会触发，体验上就是
+  // 「一碰箱子就卡住」。下面两种情况下重试不可能救回来，直接放弃：
+  {
+    // ① 目标位姿本身就够不着（IK 残余误差大）——换初值/换偏置都改变不了终点。
+    const bool goal_unreachable = gp.ik_pos_err > 0.02 || gp.ik_rot_err > 0.35;
+    // ② 首轮候选已经深度穿透（>10 cm）：障碍物卡住的不是"绕行方向"，而是终点
+    //    构型或整段路径的几何本身，局部优化的重试解决不了。
+    const bool deeply_blocked = probe && probe->gap < -0.10;
+    if (scene && !clear && (goal_unreachable || deeply_blocked)) {
+      const auto attempted_path = CandidateTipPath(*scene->arm, gp);
+      std::string message = std::string("GPMP2 pose goal not reached (no retries: ") +
+          (goal_unreachable ? "goal unreachable" : "deeply blocked") + "): " + gp.info;
+      if (probe) message += std::string(" | ") + probe->error.what();
+      throw CollisionError(message,
+          probe ? probe->error.sphere : std::optional<RejectedSphere>{}, attempted_path);
+    }
+  }
   if (scene && !clear) {
     constexpr double kBiasRad = 0.6;  // 支撑点中点处的最大偏移，约 34 度
     // cart_qc_sigma 平时故意很硬（见 Options 注释，笛卡尔模式要靠它压过 GP 先验
@@ -292,10 +343,13 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
     auto tryBias = [&](const gtsam::Vector& bias, bool continuation) {
       gptraj::Trajectory candidate;
       if (continuation) {
-        auto soft = gptraj::planToPose(start, target, limits, *scene->arm, soft_options, &bias);
-        candidate = gptraj::planToPose(start, target, limits, *scene->arm, retry_options, nullptr, &soft);
+        auto soft = gptraj::planToPoseFromGoal(start, base_goal, target, limits, *scene->arm,
+                                               soft_options, &bias, nullptr, base_ik_pos, base_ik_rot);
+        candidate = gptraj::planToPoseFromGoal(start, base_goal, target, limits, *scene->arm,
+                                               retry_options, nullptr, &soft, base_ik_pos, base_ik_rot);
       } else {
-        candidate = gptraj::planToPose(start, target, limits, *scene->arm, retry_options, &bias);
+        candidate = gptraj::planToPoseFromGoal(start, base_goal, target, limits, *scene->arm,
+                                               retry_options, &bias, nullptr, base_ik_pos, base_ik_rot);
       }
       auto candidate_probe = WorstPenetration(*scene, candidate);
       // 时长不合理的候选不参与"是不是比目前更好"的比较——否则哪怕它对外部障碍物
@@ -359,7 +413,6 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
         const bool candidate_clear = candidate.ok && (!candidate_probe || candidate_probe->gap >= 0.0) && duration_ok;
         const bool better = candidate_clear ||
             (duration_ok && ((!probe) || (candidate_probe && candidate_probe->gap > probe->gap)));
-            (!probe) || (candidate_probe && candidate_probe->gap > probe->gap);
         if (better) {
           gp = std::move(candidate);
           probe = std::move(candidate_probe);
@@ -370,6 +423,7 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
     }
   }
 
+  log_stage("additional retries");
   if (!clear || (gp.q.front() - start).norm() > 1e-7) {
     // 吸盘末端点位的候选路径，不管下面哪条分支触发都带上，方便 GUI 画出
     // "它想怎么走"，哪怕这条路最终没通过验收。
@@ -395,6 +449,7 @@ JointTrajectory JointTrajectory::ToPose(const gpmp2::ArmModel& arm, const gtsam:
   if (scene) {
     try {
       scene->CheckPath(result);
+      log_stage("retime + final check");
     } catch (const CollisionError& error) {
       // 粗检查（WorstPenetration，只看支撑点）说"过了"，但这里的 2 ms 连续采样
       // + 吸具边缘/自碰撞复核更严格，仍能挑出支撑点之间漏过的违例——这种情况下

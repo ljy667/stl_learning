@@ -41,13 +41,79 @@
 #include <gtsam/base/Matrix.h>
 #include <gtsam/base/Vector.h>
 #include <gtsam/linear/NoiseModel.h>
+#include <gtsam/linear/JacobianFactor.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <initializer_list>
+#include <utility>
 #include <iostream>
 #include <memory>
 #include <vector>
 
 namespace coll {
+
+// 对外 evaluateError 仍按球编号返回完整残差。仅在线性求解时压缩全零行。
+// jac 是可选输出指针。LM 试探步长只需要代价，此时传 nullptr 跳过求导。
+inline gtsam::Vector SphereErrors(const gpmp2::ArmModel& robot, const SdfField& sdf,
+                                  double eps, const gtsam::Vector& q,
+                                  gtsam::Matrix* jac, bool compact = false) {
+  std::vector<gtsam::Pose3> poses;
+  std::vector<gtsam::Matrix> link_jac;
+  const auto n = robot.nr_body_spheres();
+  if (jac) {
+    robot.fk_model().forwardKinematics(q, nullptr, poses, nullptr, link_jac);
+    jac->setZero(n, robot.dof());
+  } else {
+    robot.fk_model().forwardKinematics(q, nullptr, poses, nullptr);
+  }
+  gtsam::Vector err = gtsam::Vector::Zero(n);
+  Eigen::Index rows = 0;
+  for (std::size_t s = 0; s < n; ++s) {
+    const auto link = robot.sphere_link_id(s);
+    const auto& local = robot.sphere_center_wrt_link(s);
+    gtsam::Matrix13 grad;
+    const double cost = hingeLoss(poses[link].transformFrom(local), sdf,
+                                  robot.sphere_radius(s) + eps, jac ? &grad : nullptr);
+    // 刚好落在阈值上时残差为零，但梯度可能非零，仍然保留。
+    if (cost == 0 && (!jac || grad.isZero(0))) continue;
+    const Eigen::Index row = compact ? rows++ : s;
+    err[row] = cost;
+    if (jac) {
+      gtsam::Matrix36 point_jac;
+      poses[link].transformFrom(local, point_jac);
+      jac->row(row) = grad * (point_jac * link_jac[link]);
+    }
+  }
+  if (compact) {
+    // 即使没有球靠近障碍，也保留一行零，维持因子图的变量连接关系。
+    rows = std::max<Eigen::Index>(1, rows);
+    err.conservativeResize(rows);
+    if (jac) jac->conservativeResize(rows, Eigen::NoChange);
+  }
+  return err;
+}
+
+// dynamic_cast 检查运行时类型。只有每行权重相同才能直接删行并统一白化。
+// 其他噪声模型仍交由 GTSAM 原来的 linearize 处理。
+inline bool CanCompact(const gtsam::NoiseModelFactor& factor, const gpmp2::ArmModel& robot) {
+  const auto* model = dynamic_cast<const gtsam::noiseModel::Isotropic*>(factor.noiseModel().get());
+  return model && model->dim() == robot.nr_body_spheres() && model->dim() > 0;
+}
+
+inline std::shared_ptr<gtsam::GaussianFactor> CompactFactor(
+    const gtsam::NoiseModelFactor& factor, const gtsam::Vector& err,
+    std::initializer_list<gtsam::Matrix*> blocks) {
+  const auto& model = static_cast<const gtsam::noiseModel::Isotropic&>(*factor.noiseModel());
+  const double weight = model.invsigma(0);
+  std::vector<std::pair<gtsam::Key, gtsam::Matrix>> terms;
+  for (auto* block : blocks) {
+    *block *= weight;
+    terms.emplace_back(factor.keys()[terms.size()], std::move(*block));
+  }
+  const gtsam::Vector rhs = -weight * err;
+  return std::make_shared<gtsam::JacobianFactor>(terms, rhs);
+}
 
 /**
  * 一元避障因子：约束单个位姿变量。
@@ -78,28 +144,16 @@ class ObstacleSdfFactorArm
   gtsam::Vector evaluateError(
       const gtsam::Vector& q,
       gtsam::OptionalMatrixType H = nullptr) const override {
-    const std::size_t n = robot_.nr_body_spheres();
-    gtsam::Vector err = gtsam::Vector::Zero(static_cast<Eigen::Index>(n));
+    return SphereErrors(robot_, sdf_, eps_, q, H);
+  }
 
-    std::vector<gtsam::Point3> centers;
-    std::vector<gtsam::Matrix> J_px_jp;
-
-    if (H) {
-      *H = gtsam::Matrix::Zero(static_cast<Eigen::Index>(n),
-                               static_cast<Eigen::Index>(robot_.dof()));
-      robot_.sphereCenters(q, centers, J_px_jp);
-    } else {
-      robot_.sphereCenters(q, centers);
-    }
-
-    for (std::size_t s = 0; s < n; ++s) {
-      const double total_eps = robot_.sphere_radius(s) + eps_;
-      gtsam::Matrix13 Jerr;
-      err(static_cast<Eigen::Index>(s)) =
-          hingeLoss(centers[s], sdf_, total_eps, H ? &Jerr : nullptr);
-      if (H) H->row(static_cast<Eigen::Index>(s)) = Jerr * J_px_jp[s];
-    }
-    return err;
+  std::shared_ptr<gtsam::GaussianFactor> linearize(const gtsam::Values& x) const override {
+    if (!CanCompact(*this, robot_)) return Base::linearize(x);
+    if (!active(x)) return nullptr;
+    gtsam::Matrix jac;
+    const auto err = SphereErrors(robot_, sdf_, eps_, x.at<gtsam::Vector>(keys()[0]),
+                                  &jac, true);
+    return CompactFactor(*this, err, {&jac});
   }
 
   gtsam::NonlinearFactor::shared_ptr clone() const override {
@@ -170,47 +224,17 @@ class ObstacleSdfFactorGPArm
       gtsam::OptionalMatrixType H2 = nullptr,
       gtsam::OptionalMatrixType H3 = nullptr,
       gtsam::OptionalMatrixType H4 = nullptr) const override {
-    const std::size_t n = robot_.nr_body_spheres();
-    const bool use_H = (H1 || H2 || H3 || H4);
+    return Evaluate(x1, v1, x2, v2, H1, H2, H3, H4, false);
+  }
 
-    gtsam::Vector err = gtsam::Vector::Zero(static_cast<Eigen::Index>(n));
-
-    // ---- ① GP 插值出中间位姿 ----
-    gtsam::Vector conf;
-    gtsam::Matrix Jc1, Jv1, Jc2, Jv2;
-    if (use_H) {
-      conf = interp_.interpolatePose(x1, v1, x2, v2, &Jc1, &Jv1, &Jc2, &Jv2);
-    } else {
-      conf = interp_.interpolatePose(x1, v1, x2, v2);
-    }
-
-    // ---- ② 该位姿下的球心 ----
-    std::vector<gtsam::Point3> centers;
-    std::vector<gtsam::Matrix> J_px_jp;
-    if (use_H) {
-      robot_.sphereCenters(conf, centers, J_px_jp);
-    } else {
-      robot_.sphereCenters(conf, centers);
-    }
-
-    // ---- ③ 逐球 hinge ----
-    gtsam::Matrix Jerr_conf =
-        gtsam::Matrix::Zero(static_cast<Eigen::Index>(n),
-                            static_cast<Eigen::Index>(robot_.dof()));
-    for (std::size_t s = 0; s < n; ++s) {
-      const double total_eps = robot_.sphere_radius(s) + eps_;
-      gtsam::Matrix13 Jerr;
-      err(static_cast<Eigen::Index>(s)) =
-          hingeLoss(centers[s], sdf_, total_eps, use_H ? &Jerr : nullptr);
-      if (use_H) Jerr_conf.row(static_cast<Eigen::Index>(s)) = Jerr * J_px_jp[s];
-    }
-
-    // ---- ④ 链式传回四个变量 ----
-    if (use_H) {
-      Interp::updatePoseJacobians(Jerr_conf, Jc1, Jv1, Jc2, Jv2,
-                                  H1, H2, H3, H4);
-    }
-    return err;
+  std::shared_ptr<gtsam::GaussianFactor> linearize(const gtsam::Values& x) const override {
+    if (!CanCompact(*this, robot_)) return Base::linearize(x);
+    if (!active(x)) return nullptr;
+    gtsam::Matrix a, b, c, d;
+    const auto err = Evaluate(x.at<gtsam::Vector>(keys()[0]), x.at<gtsam::Vector>(keys()[1]),
+                              x.at<gtsam::Vector>(keys()[2]), x.at<gtsam::Vector>(keys()[3]),
+                              &a, &b, &c, &d, true);
+    return CompactFactor(*this, err, {&a, &b, &c, &d});
   }
 
   gtsam::NonlinearFactor::shared_ptr clone() const override {
@@ -226,6 +250,21 @@ class ObstacleSdfFactorGPArm
   }
 
  private:
+  // 先压缩球对应的行，再把雅可比传给四个变量，避免复制四份大零矩阵。
+  gtsam::Vector Evaluate(const gtsam::Vector& x1, const gtsam::Vector& v1,
+                         const gtsam::Vector& x2, const gtsam::Vector& v2,
+                         gtsam::Matrix* h1, gtsam::Matrix* h2, gtsam::Matrix* h3,
+                         gtsam::Matrix* h4, bool compact) const {
+    if (!(h1 || h2 || h3 || h4)) {
+      return SphereErrors(robot_, sdf_, eps_, interp_.interpolatePose(x1, v1, x2, v2), nullptr);
+    }
+    gtsam::Matrix a, b, c, d, jac;
+    const auto q = interp_.interpolatePose(x1, v1, x2, v2, &a, &b, &c, &d);
+    auto err = SphereErrors(robot_, sdf_, eps_, q, &jac, compact);
+    Interp::updatePoseJacobians(jac, a, b, c, d, h1, h2, h3, h4);
+    return err;
+  }
+
   Interp interp_;
   const gpmp2::ArmModel& robot_;
   const SdfField& sdf_;

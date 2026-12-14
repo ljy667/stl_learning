@@ -693,6 +693,27 @@ bool CheckSphereFit(const p10::CollisionSnapshot& snapshot, const mjData& data,
   return samples > 0 && body_spheres <= 400;
 }
 
+// 无窗口复测拖拽。加载模型和构建场景不计时，计入轨迹预览点生成。
+void BenchmarkDetour(p10::Station& station, const gtsam::Vector& start) {
+  const auto scene = station.collision().Snapshot();
+  const auto& arm = *scene.arm;
+  const auto limits = station.PositionLimits();
+  const gtsam::Vector speed = gtsam::Vector::Constant(kAxes, mjPI / 6);
+  const gtsam::Pose3 target(p10::FlangePose(arm, start).rotation(),
+                            gtsam::Point3(-0.0511872, 0.918228, 0.410305));
+  for (int run = 1; run <= 3; ++run) {
+    const auto begin = std::chrono::steady_clock::now();
+    const auto path = p10::JointTrajectory::ToPose(
+        arm, start, target, speed, 2 * speed, limits, &scene, true);
+    const auto points = path.TipPath(arm);
+    const auto elapsed = std::chrono::steady_clock::now() - begin;
+    std::printf("detour %d: %.2f ms, motion %.5f s, tip %.6f %.6f %.6f m\n",
+                run, std::chrono::duration<double, std::milli>(elapsed).count(),
+                path.duration(), points.back().x(), points.back().y(), points.back().z());
+    std::fflush(stdout);
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) try {
@@ -700,18 +721,28 @@ int main(int argc, char** argv) try {
   std::string layout;
   std::string sdf_file;
   bool show_sdf = false, show_spheres = false;
+  bool benchmark = false;
+  gtsam::Vector start_q(kAxes);
+  start_q << 2.2569200832, 1.69163582464, -0.754366926584,
+      1.35249474324e-06, -0.937269899207, -2.25691865471;
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg = argv[i];
     if (arg == "--full-detail") full_detail = true;
     else if (arg == "--inspect-base") inspect_base = true;
     else if (arg == "--check") check = true;
     else if (arg == "--check-collision") check_collision = true;
+    else if (arg == "--benchmark-detour") benchmark = true;
+    else if (arg == "--start-q" && i + kAxes < argc) {
+      for (int j = 0; j < kAxes; ++j) start_q[j] = std::stod(argv[++i]);
+    }
     else if (arg == "--boxes" && i + 1 < argc) layout = argv[++i];
     else if (arg == "--sdf" && i + 1 < argc) sdf_file = argv[++i];
     else if (arg == "--show-sdf") show_sdf = true;
     else if (arg == "--show-spheres") show_spheres = true;
     else {
-      std::fprintf(stderr, "Usage: p10_station_test [--check | --check-collision | --inspect-base] [--full-detail] [--boxes layout.csv] [--sdf world.txt] [--show-sdf] [--show-spheres]\n");
+      std::fprintf(stderr, "Usage: p10_station_test [--check | --check-collision | --inspect-base | "
+                           "--benchmark-detour [--start-q q1 q2 q3 q4 q5 q6]] [--full-detail] "
+                           "[--boxes layout.csv] [--sdf world.txt] [--show-sdf] [--show-spheres]\n");
       return 2;
     }
   }
@@ -724,6 +755,10 @@ int main(int argc, char** argv) try {
                            p10::ReadBoxLayout(layout)));
   auto* model = station.model();
   if (!sdf_file.empty()) station.collision().SetExternalSdf(p10::ReadExternalSdf(sdf_file));
+  if (benchmark) {
+    BenchmarkDetour(station, start_q);
+    return 0;
+  }
   auto* data = station.data();
   // 用规划器的球模型和六轴实际反馈绘制，箱体自由关节不参与球心计算。
   collviz::CollisionSpheresViz spheres;

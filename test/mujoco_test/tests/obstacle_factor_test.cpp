@@ -220,6 +220,26 @@ int main() {
     report("GP jacobian wrt v1", w2 < 1e-5, w2, 1e-5);
     report("GP jacobian wrt x2", w3 < 1e-5, w3, 1e-5);
     report("GP jacobian wrt v2", w4 < 1e-5, w4, 1e-5);
+
+    // 显式调用基类版本作为对照。比较增广信息矩阵，同时核对梯度、
+    // 二次项和常数项，覆盖全部安全、部分激活和全部激活三种距离范围。
+    gtsam::Values values;
+    values.insert(kx, q0);
+    values.insert(kv, v0);
+    values.insert(kx2, q1);
+    values.insert(kv2, v1);
+    const auto compare = [&](const char* name, const gtsam::NoiseModelFactor& factor) {
+      const auto full = factor.NoiseModelFactor::linearize(values)->augmentedInformation();
+      const auto compact = factor.linearize(values)->augmentedInformation();
+      const double delta = (compact - full).norm() / std::max(1.0, full.norm());
+      report(name, delta < 1e-12, delta, 1e-12);
+    };
+    for (double margin : {0.0, 0.6, 2.0}) {
+      const auto noise = gtsam::noiseModel::Isotropic::Sigma(n, 0.03);
+      compare("compact unary", coll::ObstacleSdfFactorArm(kx, robot, sdf, margin, noise));
+      compare("compact GP", coll::ObstacleSdfFactorGPArm(
+          kx, kv, kx2, kv2, robot, sdf, margin, noise, Qc, dt));
+    }
   }
 
   // ============================================================

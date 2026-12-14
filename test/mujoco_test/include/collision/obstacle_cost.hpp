@@ -47,7 +47,7 @@ inline double hingeLoss(const gtsam::Point3& p, const SdfField& sdf, double eps,
   gtsam::Vector3 grad;
   double d = 0.0;
 
-  if (!sdf.query(p, &d, &grad)) {
+  if (!sdf.query(p, &d, H ? &grad : nullptr)) {
     // 越界：当作「很远」，残差 0。见文件头的说明。
     if (H) *H = gtsam::Matrix13::Zero();
     return 0.0;

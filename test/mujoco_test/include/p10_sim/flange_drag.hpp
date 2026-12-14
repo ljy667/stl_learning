@@ -2,6 +2,7 @@
 // 后台任务只接收 GTSAM 状态快照，避免求解期间阻塞窗口或读写 mjData。
 #pragma once
 
+#include <chrono>
 #include <future>
 #include <optional>
 #include <string>
@@ -49,11 +50,17 @@ class FlangeDrag {
   std::optional<std::vector<gtsam::Point3>> failed_path_;
   std::optional<std::vector<gtsam::Point3>> planned_path_;
   double mouse_x_ = 0, mouse_y_ = 0, meters_per_pixel_ = 0;
+  // 拖拽去抖：鼠标停稳后累计的秒数。每次 Move 更新目标时清零；只有停稳
+  // 超过 kDragSettleSeconds 才发起规划，避免连续拖动时把每帧位移都排进
+  // 一轮几秒的求解（绕行实验时尤其明显）。
+  double settle_ = 0;
   gtsam::Vector3 right_, up_;
   gtsam::Pose3 origin_;
   std::optional<gtsam::Pose3> target_, submitted_;
   std::optional<JointTrajectory> path_;
   double path_start_ = 0, elapsed_ = 0;
+  // 规划发起时刻，用于在控制台报告单次规划耗时（诊断拖拽卡顿用）。
+  std::chrono::steady_clock::time_point plan_started_;
   std::string status_ = "GPMP2 ready";
   std::future<JointTrajectory> planning_;
 };

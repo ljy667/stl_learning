@@ -88,6 +88,7 @@ void FlangeDrag::Move(double x, double y, bool release) {
     // origin_.rotation() 只是朝向的软参考（ToPose 的 free_orientation=true），
     // 规划器可以为了避障让末端实际姿态偏离它。
     target_.emplace(origin_.rotation(), origin_.translation() + delta);
+    settle_ = 0;  // 目标变了，去抖计时重新开始
   }
   if (release) {
     dragging_ = false;
@@ -144,7 +145,11 @@ void FlangeDrag::Tick(double wall_seconds) {
         // 均匀采样整条轨迹。
         planned_path_ = path_->TipPath(*station_.collision().Snapshot().arm);
       }
+      std::fprintf(stderr, "plan: %.0f ms OK\n", std::chrono::duration<double, std::milli>(
+          std::chrono::steady_clock::now() - plan_started_).count());
     } catch (const std::exception& e) {
+      std::fprintf(stderr, "plan: %.0f ms FAIL\n", std::chrono::duration<double, std::milli>(
+          std::chrono::steady_clock::now() - plan_started_).count());
       if (!discard_plan_) {
         failed_ = true;
         status_ = e.what();
@@ -189,6 +194,14 @@ void FlangeDrag::Tick(double wall_seconds) {
     }
   }
   if (planning_.valid() || path_ || !new_target) return;
+  // 拖拽去抖：鼠标还在移动时不发起规划——一轮求解 1~3 秒，连续拖动时如果
+  // 每帧位移都排队求解，用户看到的就是不断刷新的长时间规划（做绕行实验时
+  // 尤其明显）。等目标停稳 kDragSettleSeconds 再求解；松手后立即求解。
+  constexpr double kDragSettleSeconds = 0.35;
+  if (dragging_) {
+    settle_ += std::clamp(wall_seconds, 0.0, 0.1);
+    if (settle_ < kDragSettleSeconds) return;
+  }
   // 只保留最新鼠标目标。每次求解起点取自上一段停止后的实测 q；
   // 后台不访问窗口、MuJoCo 状态，也不积压鼠标移动事件。
   submitted_ = target_;
@@ -203,6 +216,7 @@ void FlangeDrag::Tick(double wall_seconds) {
   // 法兰中心 -> 吸盘接触面的局部 z 偏移（见 p10_model.hpp），反过来复合就是法兰帧。
   const gtsam::Pose3 goal_flange =
       *target_ * gtsam::Pose3(gtsam::Rot3(), gtsam::Point3(0, 0, -kFlangeToTipZ));
+  plan_started_ = std::chrono::steady_clock::now();
   planning_ = std::async(std::launch::async, [scene, q = station_.ReadPosition(),
       goal = goal_flange, limits = station_.PositionLimits()] {
     // free_orientation=true：姿态只是软参考，优先保证位置跟手且不碰撞。

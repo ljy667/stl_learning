@@ -271,10 +271,12 @@ add_library(p10_sim STATIC src/p10_sim/station.cpp src/p10_sim/joint_trajectory.
                            src/p10_sim/mj_hw_interface.cpp
                            src/p10_sim/flange_drag.cpp)
 target_compile_features(p10_sim PUBLIC cxx_std_17)
-# 网格建场和逐球距离查询位于交互路径；MinGW 调试构建保留符号并优化数值循环。
+# 运动学和 Eigen 模板分布在多个编译单元。只优化规划器时，链接器仍可能
+# 选用 GUI 中未优化的同名模板。Debug 保留 -g，仅给交互规划相关目标加优化。
 if(MINGW)
-    set_source_files_properties(src/p10_sim/collision_scene.cpp src/p10_sim/joint_trajectory.cpp
-        PROPERTIES COMPILE_OPTIONS "-O2")
+    target_compile_options(gpmp2_port PRIVATE $<$<CONFIG:Debug>:-O2>)
+    target_compile_options(p10_sim PUBLIC $<$<CONFIG:Debug>:-O2>)
+    target_compile_options(p10_box_scene PRIVATE $<$<CONFIG:Debug>:-O2>)
 endif()
 target_include_directories(p10_sim PUBLIC "${INC_DIR}" "${MUJOCO_ROOT}/include")
 target_link_libraries(p10_sim PUBLIC gpmp2_port p10_box_scene "${MUJOCO_ROOT}/lib/mujoco.lib")
